@@ -3,8 +3,11 @@ package com.example.kharcha.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -56,6 +60,7 @@ internal fun HomeScreen(
     var year by rememberSaveable { mutableStateOf(initialMonth.year) }
     var month by rememberSaveable { mutableStateOf(initialMonth.month) }
     var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
     var showMonthPicker by rememberSaveable { mutableStateOf(false) }
     var showCategoryPicker by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -75,6 +80,7 @@ internal fun HomeScreen(
     }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
+    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val selectMonth: (HomeMonth) -> Unit = { choice ->
         year = choice.year
         month = choice.month
@@ -86,7 +92,7 @@ internal fun HomeScreen(
     Column(
         modifier = modifier.fillMaxSize().background(
             Brush.verticalGradient(listOf(colors.surfaceContainer, colors.background, colors.surfaceContainer)),
-        ),
+        ).imePadding(),
     ) {
         HomeHeader(
             onChooseCategory = { showCategoryPicker = true },
@@ -98,6 +104,7 @@ internal fun HomeScreen(
             onNextMonth = { selectMonth(selectedMonth.shift(1)) },
             onChooseMonth = { showMonthPicker = true },
         )
+        HomeSearchBar(query = searchQuery, onQueryChange = { searchQuery = it })
         CategoryChips(categories, activeCategory, onSelect = { activeCategory = it })
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -118,17 +125,21 @@ internal fun HomeScreen(
                     currencyFormat = currencyFormat,
                     onEditExpense = onEditExpense,
                     onDeleteExpense = { pendingDeleteId = it },
+                    titleQuery = searchQuery,
+                    bottomContentPadding = if (keyboardVisible) 16.dp else 68.dp,
                 )
             }
-            FloatingActionButton(
-                onClick = onAddExpense,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp)
-                    .semantics { contentDescription = "Add expense" },
-                shape = CircleShape,
-                containerColor = DeepRose,
-                contentColor = Color.White,
-            ) {
-                HomeIcon(HomeGlyph.Plus, Color.White, Modifier.size(26.dp))
+            if (!keyboardVisible) {
+                FloatingActionButton(
+                    onClick = onAddExpense,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp)
+                        .semantics { contentDescription = "Add expense" },
+                    shape = CircleShape,
+                    containerColor = DeepRose,
+                    contentColor = Color.White,
+                ) {
+                    HomeIcon(HomeGlyph.Plus, Color.White, Modifier.size(26.dp))
+                }
             }
             SnackbarHost(
                 hostState = snackbar,
@@ -136,15 +147,17 @@ internal fun HomeScreen(
             )
         }
 
-        if (uiState is HomeUiState.Loaded) {
-            MonthlyTotal(monthLabel, currencyFormat.format(monthlyTotal))
-        }
-        HomeNavigation { destination ->
-            when (destination) {
-                HomeDestination.Home -> Unit
-                HomeDestination.History -> onOpenHistory()
-                HomeDestination.Analytics -> onOpenAnalytics()
-                HomeDestination.Settings -> onOpenSettings()
+        if (!keyboardVisible) {
+            if (uiState is HomeUiState.Loaded) {
+                MonthlyTotal(monthLabel, currencyFormat.format(monthlyTotal))
+            }
+            HomeNavigation { destination ->
+                when (destination) {
+                    HomeDestination.Home -> Unit
+                    HomeDestination.History -> onOpenHistory()
+                    HomeDestination.Analytics -> onOpenAnalytics()
+                    HomeDestination.Settings -> onOpenSettings()
+                }
             }
         }
     }

@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">Kharcha</string>
+    <string name="home_search_title">Search by title</string>
+    <string name="home_clear_search">Clear search</string>
+    <string name="home_no_search_results">No expenses match your search.</string>
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_system">System</string>

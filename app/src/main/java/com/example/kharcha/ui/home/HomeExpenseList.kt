@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.kharcha.R
 import com.example.kharcha.money.ExpenseCurrency
 import java.math.BigInteger
 
@@ -47,9 +49,14 @@ internal fun HomeExpenseList(
     onEditExpense: (Int) -> Unit,
     onDeleteExpense: (Int) -> Unit,
     bottomContentPadding: Dp = 68.dp,
+    titleQuery: String = "",
 ) {
-    val groups = remember(expenses, category) {
-        expenses.filter { category == null || it.category?.storageKey == category }
+    val query = titleQuery.trim()
+    val groups = remember(expenses, category, query) {
+        expenses.filter { expense ->
+            (category == null || expense.category?.storageKey == category) &&
+                expense.title.contains(query, ignoreCase = true)
+        }
             .groupBy { it.dayOfMonth }
             .toSortedMap(compareByDescending<Int> { it })
             .entries.toList()
@@ -63,8 +70,11 @@ internal fun HomeExpenseList(
         if (groups.isEmpty()) {
             item {
                 Text(
-                    text = if (expenses.isEmpty()) "No expenses for this month."
-                    else "No expenses in this category.",
+                    text = when {
+                        expenses.isEmpty() -> "No expenses for this month."
+                        query.isNotEmpty() -> stringResource(R.string.home_no_search_results)
+                        else -> "No expenses in this category."
+                    },
                     modifier = Modifier.padding(16.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,

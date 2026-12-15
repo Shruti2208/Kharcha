@@ -35,6 +35,7 @@ internal enum class HomeGlyph(val pathData: String) {
     Settings("M10 3h4l.6 2.5 1.7.9 2.5-.7 2 3.5-1.9 1.8v2l1.9 1.8-2 3.5-2.5-.7-1.7.9L14 21h-4l-.6-2.5-1.7-.9-2.5.7-2-3.5L5 13v-2L3.2 9.2l2-3.5 2.5.7 1.7-.9L10 3z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0z"),
     Delete("M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7"),
     Close("m6 6 12 12 M18 6 6 18"),
+    Search("M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0z M15 15l6 6"),
 }
 
 @Composable
