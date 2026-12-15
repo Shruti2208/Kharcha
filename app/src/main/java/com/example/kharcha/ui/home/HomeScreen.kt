@@ -44,6 +44,7 @@ internal fun HomeScreen(
     uiState: HomeUiState,
     deleteErrors: Flow<Unit>,
     onAddExpense: () -> Unit,
+    onOpenHistory: () -> Unit,
     onRetry: () -> Unit,
     onDeleteExpense: (Int) -> Unit,
     onEditExpense: (Int) -> Unit,
@@ -135,8 +136,10 @@ internal fun HomeScreen(
             MonthlyTotal(monthLabel, currencyFormat.format(monthlyTotal))
         }
         HomeNavigation { destination ->
-            if (destination != HomeDestination.Home) {
-                showMessage("${destination.label} will open here when that screen is ready.")
+            when (destination) {
+                HomeDestination.Home -> Unit
+                HomeDestination.History -> onOpenHistory()
+                else -> showMessage("${destination.label} will open here when that screen is ready.")
             }
         }
     }

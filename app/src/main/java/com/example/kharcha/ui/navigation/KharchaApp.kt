@@ -20,10 +20,18 @@ import androidx.navigation.navArgument
 import com.example.kharcha.ui.addexpense.AddExpenseScreen
 import com.example.kharcha.ui.addexpense.AddExpenseViewModel
 import com.example.kharcha.ui.addexpense.EXPENSE_ID_ARG
+import com.example.kharcha.ui.history.HistoryMonthTransactionsScreen
+import com.example.kharcha.ui.history.HistoryScreen
+import com.example.kharcha.ui.history.HistoryViewModel
+import com.example.kharcha.ui.home.HomeMonth
 import com.example.kharcha.ui.home.HomeScreen
 import com.example.kharcha.ui.home.HomeViewModel
 
 private const val HOME_ROUTE = "home"
+private const val HISTORY_ROUTE = "history"
+private const val HISTORY_MONTH_ROUTE = "history/month"
+private const val HISTORY_YEAR_ARG = "year"
+private const val HISTORY_MONTH_ARG = "month"
 private const val ADD_EXPENSE_ROUTE = "add_expense"
 private const val EDIT_EXPENSE_ROUTE = "edit_expense"
 
@@ -48,9 +56,53 @@ internal fun KharchaApp() {
                     onAddExpense = {
                         navController.navigate(ADD_EXPENSE_ROUTE) { launchSingleTop = true }
                     },
+                    onOpenHistory = {
+                        navController.navigate(HISTORY_ROUTE) { launchSingleTop = true }
+                    },
                     onEditExpense = { id ->
                         navController.navigate("$EDIT_EXPENSE_ROUTE/$id") { launchSingleTop = true }
                     },
+                )
+            }
+            composable(HISTORY_ROUTE) { entry ->
+                val viewModel: HistoryViewModel = hiltViewModel(entry)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                HistoryScreen(
+                    uiState = uiState,
+                    onBack = {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                    },
+                    onOpenMonth = { summary ->
+                        navController.navigate("$HISTORY_MONTH_ROUTE/${summary.year}/${summary.month}") {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable(
+                route = "$HISTORY_MONTH_ROUTE/{$HISTORY_YEAR_ARG}/{$HISTORY_MONTH_ARG}",
+                arguments = listOf(
+                    navArgument(HISTORY_YEAR_ARG) { type = NavType.IntType },
+                    navArgument(HISTORY_MONTH_ARG) { type = NavType.IntType },
+                ),
+            ) { entry ->
+                val year = entry.arguments?.getInt(HISTORY_YEAR_ARG) ?: return@composable
+                val month = entry.arguments?.getInt(HISTORY_MONTH_ARG)?.takeIf { it in 1..12 }
+                    ?: return@composable
+                val viewModel: HomeViewModel = hiltViewModel(entry)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                HistoryMonthTransactionsScreen(
+                    month = HomeMonth(year, month),
+                    uiState = uiState,
+                    deleteErrors = viewModel.deleteErrors,
+                    onBack = {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                    },
+                    onRetry = viewModel::retry,
+                    onEditExpense = { id ->
+                        navController.navigate("$EDIT_EXPENSE_ROUTE/$id") { launchSingleTop = true }
+                    },
+                    onDeleteExpense = viewModel::deleteExpense,
                 )
             }
             expenseFormDestination(navController, ADD_EXPENSE_ROUTE)

@@ -34,6 +34,7 @@ private fun HomeScreenPreview() {
             uiState = HomeUiState.Loaded(sampleExpenses),
             deleteErrors = emptyFlow(),
             onAddExpense = {},
+            onOpenHistory = {},
             onRetry = {},
             onDeleteExpense = {},
             onEditExpense = {},

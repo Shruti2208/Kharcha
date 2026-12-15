@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.money.ExpenseCurrency
@@ -47,6 +48,7 @@ internal fun HomeExpenseList(
     currencyFormat: ExpenseCurrency,
     onEditExpense: (Int) -> Unit,
     onDeleteExpense: (Int) -> Unit,
+    bottomContentPadding: Dp = 68.dp,
 ) {
     val groups = remember(expenses, category) {
         expenses.filter { category == null || it.category == category }
@@ -57,7 +59,7 @@ internal fun HomeExpenseList(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 68.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (groups.isEmpty()) {
