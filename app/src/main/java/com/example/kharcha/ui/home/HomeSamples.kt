@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.ui.theme.KharchaTheme
+import kotlinx.coroutines.flow.emptyFlow
 import java.util.GregorianCalendar
 
 private fun sampleHomeExpenses(): Map<HomeMonth, List<HomeExpense>> {
@@ -31,11 +32,11 @@ private fun HomeScreenPreview() {
     KharchaTheme {
         HomeScreen(
             uiState = HomeUiState.Loaded(sampleExpenses),
-            deleteState = ExpenseDeleteState.Idle,
+            deleteErrors = emptyFlow(),
             onAddExpense = {},
             onRetry = {},
             onDeleteExpense = {},
-            onClearDeleteResult = {},
+            onEditExpense = {},
         )
     }
 }

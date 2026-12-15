@@ -34,17 +34,19 @@ import androidx.compose.ui.unit.dp
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.money.ExpenseCurrency
 import com.example.kharcha.ui.theme.DeepRose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import java.util.GregorianCalendar
 
 @Composable
 internal fun HomeScreen(
     uiState: HomeUiState,
-    deleteState: ExpenseDeleteState,
+    deleteErrors: Flow<Unit>,
     onAddExpense: () -> Unit,
     onRetry: () -> Unit,
     onDeleteExpense: (Int) -> Unit,
-    onClearDeleteResult: () -> Unit,
+    onEditExpense: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val initialMonth = remember { GregorianCalendar().toHomeMonth() }
@@ -53,15 +55,7 @@ internal fun HomeScreen(
     var activeCategory by rememberSaveable { mutableStateOf<ExpenseCategory?>(null) }
     var showMonthPicker by rememberSaveable { mutableStateOf(false) }
     var showCategoryPicker by rememberSaveable { mutableStateOf(false) }
-    var selectedExpenseId by rememberSaveable { mutableStateOf<Int?>(null) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
-
-    LaunchedEffect(deleteState) {
-        if (deleteState == ExpenseDeleteState.Deleted) {
-            pendingDeleteId = null
-            onClearDeleteResult()
-        }
-    }
 
     val selectedMonth = HomeMonth(year, month)
     val locale = LocalConfiguration.current.locales[0]
@@ -71,6 +65,9 @@ internal fun HomeScreen(
     val monthExpenses = (uiState as? HomeUiState.Loaded)?.expensesByMonth?.get(selectedMonth).orEmpty()
     val monthlyTotal = remember(monthExpenses) { monthExpenses.totalInPaise() }
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(deleteErrors) {
+        deleteErrors.collect { snackbar.showSnackbar("Couldn’t delete the expense. Try again.") }
+    }
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val selectMonth: (HomeMonth) -> Unit = { choice ->
@@ -114,7 +111,8 @@ internal fun HomeScreen(
                     category = activeCategory,
                     dateLabels = dateLabels,
                     currencyFormat = currencyFormat,
-                    onExpenseClick = { selectedExpenseId = it.id },
+                    onEditExpense = onEditExpense,
+                    onDeleteExpense = { pendingDeleteId = it },
                 )
             }
             FloatingActionButton(
@@ -166,29 +164,14 @@ internal fun HomeScreen(
         )
     }
 
-    val selectedExpense = monthExpenses.firstOrNull { it.id == selectedExpenseId }
-    if (selectedExpense != null) {
-        ExpenseOptionsSheet(
-            onDismiss = { selectedExpenseId = null },
-            onEdit = {
-                selectedExpenseId = null
-                showMessage("Edit Expense will open here when the form is ready.")
-            },
-            onDelete = {
-                onClearDeleteResult()
-                pendingDeleteId = selectedExpense.id
-            },
-        )
-    }
-
-    val pendingExpense = monthExpenses.firstOrNull { it.id == pendingDeleteId }
-    if (pendingExpense != null) {
+    val expenseToDelete = monthExpenses.firstOrNull { it.id == pendingDeleteId }
+    if (expenseToDelete != null) {
         DeleteExpenseDialog(
-            expenseTitle = pendingExpense.title,
-            state = deleteState,
-            onConfirm = { onDeleteExpense(pendingExpense.id) },
-            onDismiss = {
-                onClearDeleteResult()
+            expenseTitle = expenseToDelete.title,
+            onCancel = { pendingDeleteId = null },
+            onConfirm = {
+                pendingDeleteId = null
+                onDeleteExpense(expenseToDelete.id)
             },
         )
     }

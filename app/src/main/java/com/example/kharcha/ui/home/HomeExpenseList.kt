@@ -1,6 +1,7 @@
 package com.example.kharcha.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -22,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +45,8 @@ internal fun HomeExpenseList(
     category: ExpenseCategory?,
     dateLabels: HomeDateLabels,
     currencyFormat: ExpenseCurrency,
-    onExpenseClick: (HomeExpense) -> Unit,
+    onEditExpense: (Int) -> Unit,
+    onDeleteExpense: (Int) -> Unit,
 ) {
     val groups = remember(expenses, category) {
         expenses.filter { category == null || it.category == category }
@@ -71,7 +76,8 @@ internal fun HomeExpenseList(
                     dateLabel = dateLabels.dayLabel(month, day),
                     expenses = dailyExpenses,
                     currencyFormat = currencyFormat,
-                    onExpenseClick = onExpenseClick,
+                    onEditExpense = onEditExpense,
+                    onDeleteExpense = onDeleteExpense,
                 )
             }
         }
@@ -83,7 +89,8 @@ private fun ExpenseGroup(
     dateLabel: String,
     expenses: List<HomeExpense>,
     currencyFormat: ExpenseCurrency,
-    onExpenseClick: (HomeExpense) -> Unit,
+    onEditExpense: (Int) -> Unit,
+    onDeleteExpense: (Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -116,7 +123,12 @@ private fun ExpenseGroup(
                 if (index > 0) {
                     HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = colors.outlineVariant)
                 }
-                ExpenseRow(expense, currencyFormat) { onExpenseClick(expense) }
+                ExpenseRow(
+                    expense = expense,
+                    currencyFormat = currencyFormat,
+                    onEdit = { onEditExpense(expense.id) },
+                    onDelete = { onDeleteExpense(expense.id) },
+                )
             }
         }
     }
@@ -126,12 +138,14 @@ private fun ExpenseGroup(
 private fun ExpenseRow(
     expense: HomeExpense,
     currencyFormat: ExpenseCurrency,
-    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(onClick = onClick, color = colors.surface) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                .clickable(onClickLabel = "Edit expense", role = Role.Button, onClick = onEdit)
                 .padding(horizontal = 12.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -153,6 +167,12 @@ private fun ExpenseRow(
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
             )
+        }
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.semantics { contentDescription = "Delete ${expense.title}" },
+        ) {
+            HomeIcon(HomeGlyph.Delete, colors.error, Modifier.size(18.dp))
         }
     }
 }

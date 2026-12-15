@@ -31,6 +31,11 @@ internal class ExpenseCurrency(currencyCode: String, displayLocale: Locale) {
     @Synchronized
     fun format(minorUnits: BigInteger): String = formatter.format(BigDecimal(minorUnits, fractionDigits))
 
+    fun formatForInput(minorUnits: Long, inputLocale: Locale): String {
+        val separator = DecimalFormatSymbols.getInstance(inputLocale).decimalSeparator
+        return BigDecimal.valueOf(minorUnits, fractionDigits).toPlainString().replace('.', separator)
+    }
+
     fun parsePositiveMinorUnits(input: String, inputLocale: Locale): Long? {
         val separator = DecimalFormatSymbols.getInstance(inputLocale).decimalSeparator
         val normalized = input.trim().replace(separator, '.')

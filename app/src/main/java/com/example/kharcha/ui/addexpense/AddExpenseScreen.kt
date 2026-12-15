@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,8 +51,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.kharcha.R
 import com.example.kharcha.money.ExpenseCurrency
 import com.example.kharcha.data.model.ExpenseCategory
+import com.example.kharcha.data.model.SavedExpense
 import com.example.kharcha.ui.theme.DeepRose
 import com.example.kharcha.ui.theme.KharchaTheme
+import java.util.concurrent.TimeUnit
 
 @Composable
 fun AddExpenseScreen(
@@ -60,22 +63,36 @@ fun AddExpenseScreen(
     modifier: Modifier = Modifier,
 ) {
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
+    val formState by viewModel.formState.collectAsStateWithLifecycle()
     val returnHome by rememberUpdatedState(onBack)
 
     BackHandler(enabled = saveState == ExpenseSaveState.Saving) {}
-    // Return to Home only after Room has confirmed the insert.
+    // Return to Home only after Room has confirmed the save.
     LaunchedEffect(saveState) {
         if (saveState == ExpenseSaveState.Saved) returnHome()
     }
 
-    AddExpenseForm(
-        onBack = {
-            if (viewModel.saveState.value != ExpenseSaveState.Saving) onBack()
-        },
-        onSave = viewModel::saveExpense,
-        saveState = saveState,
-        modifier = modifier,
-    )
+    when (val state = formState) {
+        is ExpenseFormState.Ready -> AddExpenseForm(
+            onBack = {
+                if (viewModel.saveState.value != ExpenseSaveState.Saving) onBack()
+            },
+            onSave = viewModel::saveExpense,
+            saveState = saveState,
+            modifier = modifier,
+            expense = state.expense,
+        )
+        else -> Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            AddExpenseHeader(if (viewModel.isEditing) "Edit Expense" else "Add Expense", onBack, backEnabled = true)
+            Box(Modifier.weight(1f).fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
+                if (state == ExpenseFormState.Loading) {
+                    CircularProgressIndicator()
+                } else {
+                    Text("Couldn’t open this expense.", color = MaterialTheme.colorScheme.onBackground)
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -84,17 +101,27 @@ private fun AddExpenseForm(
     onSave: (title: String, amountInPaise: Long, categoryKey: String, dateMillis: Long) -> Unit,
     saveState: ExpenseSaveState,
     modifier: Modifier = Modifier,
+    expense: SavedExpense? = null,
 ) {
-    var amount by rememberSaveable { mutableStateOf("") }
-    var title by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf(ExpenseCategory.Sasural) }
-    var date by rememberSaveable { mutableStateOf(todayForDatePicker()) }
+    val locale = LocalConfiguration.current.locales[0]
+    val currency = ExpenseCurrency.Default
+    var amount by rememberSaveable(expense?.id) {
+        mutableStateOf(expense?.let { currency.formatForInput(it.amountInPaise, locale) }.orEmpty())
+    }
+    var title by rememberSaveable(expense?.id) { mutableStateOf(expense?.title.orEmpty()) }
+    var category by rememberSaveable(expense?.id) {
+        mutableStateOf(
+            if (expense == null) ExpenseCategory.Sasural
+            else ExpenseCategory.entries.firstOrNull { it.storageKey == expense.categoryKey },
+        )
+    }
+    var date by rememberSaveable(expense?.id) {
+        mutableStateOf(expense?.let { TimeUnit.DAYS.toMillis(it.expenseEpochDay) } ?: todayForDatePicker())
+    }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
 
     val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
-    val currency = ExpenseCurrency.Default
     val amountInPaise = remember(amount, locale) { currency.parsePositiveMinorUnits(amount, locale) }
     val validTitle = title.isNotBlank()
     val canEdit = saveState == ExpenseSaveState.Idle || saveState == ExpenseSaveState.Failed
@@ -106,7 +133,7 @@ private fun AddExpenseForm(
             )
             .imePadding(),
     ) {
-        AddExpenseHeader(onBack, backEnabled = canEdit)
+        AddExpenseHeader(if (expense == null) "Add Expense" else "Edit Expense", onBack, backEnabled = canEdit)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
@@ -151,6 +178,9 @@ private fun AddExpenseForm(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ExpenseFieldLabel("Category")
                     ExpenseCategoryTiles(selected = category, onSelect = { category = it }, enabled = canEdit)
+                    if (showErrors && category == null) {
+                        Text("Choose a category.", color = colors.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ExpenseFieldLabel("Date")
@@ -178,8 +208,9 @@ private fun AddExpenseForm(
         Button(
             onClick = {
                 showErrors = true
-                if (amountInPaise != null && validTitle) {
-                    onSave(title, amountInPaise, category.storageKey, date)
+                val categoryKey = category?.storageKey
+                if (amountInPaise != null && validTitle && categoryKey != null) {
+                    onSave(title, amountInPaise, categoryKey, date)
                 }
             },
             enabled = canEdit,
@@ -189,7 +220,11 @@ private fun AddExpenseForm(
             colors = ButtonDefaults.buttonColors(containerColor = DeepRose, contentColor = Color.White),
         ) {
             Text(
-                text = if (saveState == ExpenseSaveState.Saving) "Saving…" else "Save Expense",
+                text = when {
+                    saveState == ExpenseSaveState.Saving -> "Saving…"
+                    expense != null -> "Save Changes"
+                    else -> "Save Expense"
+                },
                 fontWeight = FontWeight.SemiBold,
             )
         }
@@ -208,7 +243,7 @@ private fun AddExpenseForm(
 }
 
 @Composable
-private fun AddExpenseHeader(onBack: () -> Unit, backEnabled: Boolean) {
+private fun AddExpenseHeader(title: String, onBack: () -> Unit, backEnabled: Boolean) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
         Image(
@@ -229,7 +264,7 @@ private fun AddExpenseHeader(onBack: () -> Unit, backEnabled: Boolean) {
                 )
             }
             Text(
-                text = "Add Expense",
+                text = title,
                 modifier = Modifier.semantics { heading() },
                 color = colors.onBackground,
                 fontFamily = FontFamily.Serif,

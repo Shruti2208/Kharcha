@@ -42,7 +42,7 @@ import com.example.kharcha.ui.theme.DeepRose
 
 @Composable
 internal fun ExpenseCategoryTiles(
-    selected: ExpenseCategory,
+    selected: ExpenseCategory?,
     onSelect: (ExpenseCategory) -> Unit,
     enabled: Boolean = true,
 ) {

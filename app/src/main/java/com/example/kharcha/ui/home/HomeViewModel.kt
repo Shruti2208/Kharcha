@@ -9,14 +9,15 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,8 +30,9 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(private val repository: ExpenseRepository) : ViewModel() {
     private val loadAttempt = MutableStateFlow(0)
-    private val _deleteState = MutableStateFlow(ExpenseDeleteState.Idle)
-    internal val deleteState = _deleteState.asStateFlow()
+    private val deletesInProgress = mutableSetOf<Int>()
+    private val deleteErrorEvents = Channel<Unit>(Channel.BUFFERED)
+    internal val deleteErrors = deleteErrorEvents.receiveAsFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val uiState = loadAttempt.flatMapLatest {
@@ -46,25 +48,19 @@ class HomeViewModel @Inject constructor(private val repository: ExpenseRepositor
     }
 
     internal fun deleteExpense(id: Int) {
-        val current = _deleteState.value
-        if (current == ExpenseDeleteState.Deleting || current == ExpenseDeleteState.Deleted) return
-        if (!_deleteState.compareAndSet(current, ExpenseDeleteState.Deleting)) return
+        if (!deletesInProgress.add(id)) return
 
         viewModelScope.launch {
             try {
                 repository.deleteExpense(id)
-                // Room invalidates the read query, which refreshes the list and totals.
-                _deleteState.value = ExpenseDeleteState.Deleted
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                _deleteState.value = ExpenseDeleteState.Failed
+                deleteErrorEvents.trySend(Unit)
+            } finally {
+                deletesInProgress.remove(id)
             }
         }
-    }
-
-    internal fun clearDeleteResult() {
-        _deleteState.update { if (it == ExpenseDeleteState.Deleting) it else ExpenseDeleteState.Idle }
     }
 }
 

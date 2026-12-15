@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.Flow
 interface ExpenseRepository {
     fun observeExpenses(): Flow<List<SavedExpense>>
 
+    suspend fun getExpense(id: Int): SavedExpense?
+
     suspend fun addExpense(
         title: String,
         amountInPaise: Long,
@@ -15,4 +17,6 @@ interface ExpenseRepository {
     )
 
     suspend fun deleteExpense(id: Int)
+
+    suspend fun updateExpense(expense: SavedExpense): Boolean
 }

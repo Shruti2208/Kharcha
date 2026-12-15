@@ -9,16 +9,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NamedNavArgument
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.kharcha.ui.addexpense.AddExpenseScreen
 import com.example.kharcha.ui.addexpense.AddExpenseViewModel
+import com.example.kharcha.ui.addexpense.EXPENSE_ID_ARG
 import com.example.kharcha.ui.home.HomeScreen
 import com.example.kharcha.ui.home.HomeViewModel
 
 private const val HOME_ROUTE = "home"
 private const val ADD_EXPENSE_ROUTE = "add_expense"
+private const val EDIT_EXPENSE_ROUTE = "edit_expense"
 
 @Composable
 internal fun KharchaApp() {
@@ -33,30 +40,41 @@ internal fun KharchaApp() {
             composable(HOME_ROUTE) { entry ->
                 val viewModel: HomeViewModel = hiltViewModel(entry)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-                val deleteState by viewModel.deleteState.collectAsStateWithLifecycle()
                 HomeScreen(
                     uiState = uiState,
-                    deleteState = deleteState,
+                    deleteErrors = viewModel.deleteErrors,
                     onDeleteExpense = viewModel::deleteExpense,
-                    onClearDeleteResult = viewModel::clearDeleteResult,
                     onRetry = viewModel::retry,
                     onAddExpense = {
                         navController.navigate(ADD_EXPENSE_ROUTE) { launchSingleTop = true }
                     },
-                )
-            }
-            composable(ADD_EXPENSE_ROUTE) { entry ->
-                // This ViewModel belongs to this visit to Add Expense and survives rotation.
-                val viewModel: AddExpenseViewModel = hiltViewModel(entry)
-                AddExpenseScreen(
-                    viewModel = viewModel,
-                    onBack = {
-                        if (navController.currentBackStackEntry == entry) {
-                            navController.popBackStack()
-                        }
+                    onEditExpense = { id ->
+                        navController.navigate("$EDIT_EXPENSE_ROUTE/$id") { launchSingleTop = true }
                     },
                 )
             }
+            expenseFormDestination(navController, ADD_EXPENSE_ROUTE)
+            expenseFormDestination(
+                navController = navController,
+                route = "$EDIT_EXPENSE_ROUTE/{$EXPENSE_ID_ARG}",
+                arguments = listOf(navArgument(EXPENSE_ID_ARG) { type = NavType.IntType }),
+            )
         }
+    }
+}
+
+private fun NavGraphBuilder.expenseFormDestination(
+    navController: NavHostController,
+    route: String,
+    arguments: List<NamedNavArgument> = emptyList(),
+) {
+    composable(route, arguments = arguments) { entry ->
+        val viewModel: AddExpenseViewModel = hiltViewModel(entry)
+        AddExpenseScreen(
+            viewModel = viewModel,
+            onBack = {
+                if (navController.currentBackStackEntry == entry) navController.popBackStack()
+            },
+        )
     }
 }
