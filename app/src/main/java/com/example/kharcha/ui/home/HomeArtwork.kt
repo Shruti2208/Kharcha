@@ -32,6 +32,7 @@ internal enum class HomeGlyph(val pathData: String) {
     Chart("M4 20v-7h3v7z M10.5 20V4h3v16z M17 20V9h3v11z"),
     History("M3 11a9 9 0 1 1 2.8 6.5 M3 5v6h6 M12 7v5l3 2"),
     More("M3 4h5v5H3z M16 4h5v5h-5z M3 15h5v5H3z M16 15h5v5h-5z"),
+    Settings("M10 3h4l.6 2.5 1.7.9 2.5-.7 2 3.5-1.9 1.8v2l1.9 1.8-2 3.5-2.5-.7-1.7.9L14 21h-4l-.6-2.5-1.7-.9-2.5.7-2-3.5L5 13v-2L3.2 9.2l2-3.5 2.5.7 1.7-.9L10 3z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0z"),
     Delete("M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7"),
     Close("m6 6 12 12 M18 6 6 18"),
 }

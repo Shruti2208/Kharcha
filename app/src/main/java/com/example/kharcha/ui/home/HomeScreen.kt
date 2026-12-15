@@ -46,6 +46,7 @@ internal fun HomeScreen(
     onAddExpense: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenAnalytics: () -> Unit,
+    onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
     onDeleteExpense: (Int) -> Unit,
     onEditExpense: (Int) -> Unit,
@@ -143,7 +144,7 @@ internal fun HomeScreen(
                 HomeDestination.Home -> Unit
                 HomeDestination.History -> onOpenHistory()
                 HomeDestination.Analytics -> onOpenAnalytics()
-                else -> showMessage("${destination.label} will open here when that screen is ready.")
+                HomeDestination.Settings -> onOpenSettings()
             }
         }
     }

@@ -10,6 +10,15 @@ interface ExpenseDao {
     @Insert
     suspend fun insertExpense(ingredient: ExpenseEntity)
 
+    @Insert
+    suspend fun insertAll(expenses: List<ExpenseEntity>)
+
+    @Query("SELECT * FROM expenses ORDER BY id")
+    suspend fun getAllForBackup(): List<ExpenseEntity>
+
+    @Query("DELETE FROM expenses")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM expenses ORDER BY expenseEpochDay DESC, createdAtEpochMillis DESC, id DESC")
     fun observeExpenses(): Flow<List<ExpenseEntity>>
 

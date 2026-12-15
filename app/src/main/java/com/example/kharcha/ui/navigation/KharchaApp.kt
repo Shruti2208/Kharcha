@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -17,6 +18,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.kharcha.data.model.ThemeMode
 import com.example.kharcha.ui.addexpense.AddExpenseScreen
 import com.example.kharcha.ui.addexpense.AddExpenseViewModel
 import com.example.kharcha.ui.addexpense.EXPENSE_ID_ARG
@@ -28,9 +30,13 @@ import com.example.kharcha.ui.history.HistoryViewModel
 import com.example.kharcha.ui.home.HomeMonth
 import com.example.kharcha.ui.home.HomeScreen
 import com.example.kharcha.ui.home.HomeViewModel
+import com.example.kharcha.ui.privacy.AppLockState
+import com.example.kharcha.ui.settings.BackupViewModel
+import com.example.kharcha.ui.settings.SettingsScreen
 
 private const val HOME_ROUTE = "home"
 private const val ANALYTICS_ROUTE = "analytics"
+private const val SETTINGS_ROUTE = "settings"
 private const val HISTORY_ROUTE = "history"
 private const val HISTORY_MONTH_ROUTE = "history/month"
 private const val HISTORY_YEAR_ARG = "year"
@@ -39,8 +45,15 @@ private const val ADD_EXPENSE_ROUTE = "add_expense"
 private const val EDIT_EXPENSE_ROUTE = "edit_expense"
 
 @Composable
-internal fun KharchaApp() {
+internal fun KharchaApp(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    lockState: AppLockState,
+    onLockEnabledChange: (Boolean) -> Unit,
+) {
     val navController = rememberNavController()
+    val currentThemeMode = rememberUpdatedState(themeMode)
+    val currentLockState = rememberUpdatedState(lockState)
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         NavHost(
@@ -65,8 +78,24 @@ internal fun KharchaApp() {
                     onOpenAnalytics = {
                         navController.navigate(ANALYTICS_ROUTE) { launchSingleTop = true }
                     },
+                    onOpenSettings = {
+                        navController.navigate(SETTINGS_ROUTE) { launchSingleTop = true }
+                    },
                     onEditExpense = { id ->
                         navController.navigate("$EDIT_EXPENSE_ROUTE/$id") { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(SETTINGS_ROUTE) { entry ->
+                val backupViewModel: BackupViewModel = hiltViewModel(entry)
+                SettingsScreen(
+                    selectedMode = currentThemeMode.value,
+                    onSelectMode = onThemeModeChange,
+                    backupViewModel = backupViewModel,
+                    lockState = currentLockState.value,
+                    onLockEnabledChange = onLockEnabledChange,
+                    onBack = {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
                     },
                 )
             }

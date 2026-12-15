@@ -1,3 +1,44 @@
 <resources>
     <string name="app_name">Kharcha</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_system_description">Follow your device’s appearance</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_backup_restore">Backup &amp; restore</string>
+    <string name="settings_backup_description">Save your expenses and custom categories to a backup file.</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_restore_file">Restore from file</string>
+    <string name="settings_backup_exporting">Writing backup…</string>
+    <string name="settings_backup_reading">Checking backup…</string>
+    <string name="settings_backup_restoring">Restoring backup…</string>
+    <string name="settings_backup_exported">Backup saved.</string>
+    <string name="settings_backup_restored">Backup restored.</string>
+    <string name="settings_backup_export_failed">Couldn’t save the backup. Choose a location and try again.</string>
+    <string name="settings_backup_read_failed">Couldn’t read this file. Choose a valid Kharcha backup.</string>
+    <string name="settings_backup_restore_failed">Couldn’t restore the backup. Your existing data is unchanged.</string>
+    <string name="settings_backup_picker_unavailable">The Android file picker is unavailable.</string>
+    <string name="settings_backup_restore_title">Restore this backup?</string>
+    <string name="settings_backup_restore_confirmation">This will replace the expenses and custom categories on this device with %1$s and %2$s from the backup.</string>
+    <string name="settings_backup_replace">Replace and restore</string>
+    <string name="settings_backup_cancel">Cancel</string>
+    <string name="privacy_title">Privacy</string>
+    <string name="privacy_biometric_lock">Biometric lock</string>
+    <string name="privacy_biometric_description">Require authentication when opening Kharcha or returning to it.</string>
+    <string name="privacy_biometric_enroll">Set up a fingerprint or face unlock in Android Settings first.</string>
+    <string name="privacy_biometric_unavailable">Biometric authentication is unavailable on this device.</string>
+    <string name="privacy_enable_biometrics">Enable biometric lock</string>
+    <string name="privacy_locked">Kharcha is locked</string>
+    <string name="privacy_unlock_description">Use your fingerprint, face, or device screen lock to continue.</string>
+    <string name="privacy_unlock">Unlock Kharcha</string>
+    <string name="privacy_cancel">Cancel</string>
+    <plurals name="settings_backup_expense_count">
+        <item quantity="one">%d expense</item>
+        <item quantity="other">%d expenses</item>
+    </plurals>
+    <plurals name="settings_backup_category_count">
+        <item quantity="one">%d custom category</item>
+        <item quantity="other">%d custom categories</item>
+    </plurals>
 </resources>

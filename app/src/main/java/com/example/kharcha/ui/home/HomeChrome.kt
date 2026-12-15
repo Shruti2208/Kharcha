@@ -30,7 +30,7 @@ internal enum class HomeDestination(val label: String, val glyph: HomeGlyph) {
     Home("Home", HomeGlyph.House),
     Analytics("Analytics", HomeGlyph.Chart),
     History("History", HomeGlyph.History),
-    More("More", HomeGlyph.More),
+    Settings("Settings", HomeGlyph.Settings),
 }
 
 @Composable

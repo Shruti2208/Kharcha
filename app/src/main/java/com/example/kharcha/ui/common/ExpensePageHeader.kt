@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.kharcha.R
 
 @Composable
-internal fun ExpensePageHeader(title: String, onBack: () -> Unit) {
+internal fun ExpensePageHeader(title: String, onBack: () -> Unit, backEnabled: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
         Image(
@@ -37,7 +37,7 @@ internal fun ExpensePageHeader(title: String, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, enabled = backEnabled) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
                     contentDescription = "Back",

@@ -36,6 +36,7 @@ private fun HomeScreenPreview() {
             onAddExpense = {},
             onOpenHistory = {},
             onOpenAnalytics = {},
+            onOpenSettings = {},
             onRetry = {},
             onDeleteExpense = {},
             onEditExpense = {},
