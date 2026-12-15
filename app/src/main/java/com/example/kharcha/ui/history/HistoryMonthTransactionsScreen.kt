@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.example.kharcha.money.ExpenseCurrency
+import com.example.kharcha.ui.common.ExpensePageHeader
 import com.example.kharcha.ui.home.DeleteExpenseDialog
 import com.example.kharcha.ui.home.HomeDateLabels
 import com.example.kharcha.ui.home.HomeExpenseList
@@ -64,7 +65,7 @@ internal fun HistoryMonthTransactionsScreen(
             Brush.verticalGradient(listOf(colors.secondaryContainer, colors.background)),
         ),
     ) {
-        HistoryHeader(onBack = onBack, title = monthLabel)
+        ExpensePageHeader(title = monthLabel, onBack = onBack)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (uiState) {
                 HomeUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))

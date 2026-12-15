@@ -45,6 +45,7 @@ internal fun HomeScreen(
     deleteErrors: Flow<Unit>,
     onAddExpense: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenAnalytics: () -> Unit,
     onRetry: () -> Unit,
     onDeleteExpense: (Int) -> Unit,
     onEditExpense: (Int) -> Unit,
@@ -139,6 +140,7 @@ internal fun HomeScreen(
             when (destination) {
                 HomeDestination.Home -> Unit
                 HomeDestination.History -> onOpenHistory()
+                HomeDestination.Analytics -> onOpenAnalytics()
                 else -> showMessage("${destination.label} will open here when that screen is ready.")
             }
         }

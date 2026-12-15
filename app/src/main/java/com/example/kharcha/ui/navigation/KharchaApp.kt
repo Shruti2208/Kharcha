@@ -20,6 +20,8 @@ import androidx.navigation.navArgument
 import com.example.kharcha.ui.addexpense.AddExpenseScreen
 import com.example.kharcha.ui.addexpense.AddExpenseViewModel
 import com.example.kharcha.ui.addexpense.EXPENSE_ID_ARG
+import com.example.kharcha.ui.analytics.AnalyticsScreen
+import com.example.kharcha.ui.analytics.AnalyticsViewModel
 import com.example.kharcha.ui.history.HistoryMonthTransactionsScreen
 import com.example.kharcha.ui.history.HistoryScreen
 import com.example.kharcha.ui.history.HistoryViewModel
@@ -28,6 +30,7 @@ import com.example.kharcha.ui.home.HomeScreen
 import com.example.kharcha.ui.home.HomeViewModel
 
 private const val HOME_ROUTE = "home"
+private const val ANALYTICS_ROUTE = "analytics"
 private const val HISTORY_ROUTE = "history"
 private const val HISTORY_MONTH_ROUTE = "history/month"
 private const val HISTORY_YEAR_ARG = "year"
@@ -59,8 +62,21 @@ internal fun KharchaApp() {
                     onOpenHistory = {
                         navController.navigate(HISTORY_ROUTE) { launchSingleTop = true }
                     },
+                    onOpenAnalytics = {
+                        navController.navigate(ANALYTICS_ROUTE) { launchSingleTop = true }
+                    },
                     onEditExpense = { id ->
                         navController.navigate("$EDIT_EXPENSE_ROUTE/$id") { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(ANALYTICS_ROUTE) { entry ->
+                val viewModel: AnalyticsViewModel = hiltViewModel(entry)
+                val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                AnalyticsScreen(
+                    uiState = uiState,
+                    onBack = {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
                     },
                 )
             }
