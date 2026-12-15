@@ -41,3 +41,12 @@ Compose screens ← UI state  ← repository Flow  ← Room query
 - `di` contains Hilt bindings. `money` contains shared amount parsing and formatting.
 
 Amounts are stored as whole paise to preserve precision. Room schema snapshots are tracked in [`app/schemas`](app/schemas).
+
+## Developing new features
+
+Start with [AGENTS.md](AGENTS.md) for Kharcha’s architecture decisions and project conventions. The reusable Android skills link to detailed guides and Kharcha-specific references.
+
+- [Android architecture](docs/skills/android-architecture/SKILL.md) — Structure feature packages and Gradle modules, wire dependencies, and choose data boundaries.
+- [Android state management](docs/skills/android-state-management/SKILL.md) — Choose state owners and handle ViewModels, Room flows, and asynchronous actions.
+- [Android presentation](docs/skills/android-presentation/SKILL.md) — Build Compose screens with the shared theme, accessible controls, and layouts that adapt.
+- [Android testing](docs/skills/android-testing/SKILL.md) — Choose JVM, instrumented, or device checks for a feature or regression.
