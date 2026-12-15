@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import java.math.BigInteger
@@ -24,10 +24,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AnalyticsViewModel @Inject constructor(repository: ExpenseRepository) : ViewModel() {
-    internal val uiState: StateFlow<AnalyticsUiState> = repository.observeExpenses()
-        .map<List<SavedExpense>, AnalyticsUiState> { expenses ->
+    internal val uiState: StateFlow<AnalyticsUiState> =
+        combine(repository.observeExpenses(), repository.observeCategories()) { expenses, categories ->
             val currentMonth = GregorianCalendar().toAnalyticsMonth()
-            summarizeAnalytics(expenses, currentMonth.year, currentMonth.month)
+            val loaded: AnalyticsUiState = summarizeAnalytics(expenses, currentMonth.year, currentMonth.month)
+                .copy(categories = categories)
+            loaded
         }
         .onStart { emit(AnalyticsUiState.Loading) }
         .catch { emit(AnalyticsUiState.LoadFailed) }

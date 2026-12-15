@@ -2,9 +2,6 @@ package com.example.kharcha.data.local
 
 import android.content.Context
 import androidx.room.Room
-import androidx.room.RoomDatabase
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** Creates and shares one Room database per app process. */
 object DatabaseProvider {
@@ -17,8 +14,10 @@ object DatabaseProvider {
             context.applicationContext,
             ExpenseDatabase::class.java,
             "kharcha.db",
-        ).build().also {
-                database = it
-            }
+        )
+            // Recreate databases from the original development schema.
+            .fallbackToDestructiveMigrationFrom(true, 1)
+            .build()
+            .also { database = it }
     }
 }

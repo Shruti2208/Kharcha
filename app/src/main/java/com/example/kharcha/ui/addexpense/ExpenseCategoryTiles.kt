@@ -42,7 +42,8 @@ import com.example.kharcha.ui.theme.DeepRose
 
 @Composable
 internal fun ExpenseCategoryTiles(
-    selected: ExpenseCategory?,
+    categories: List<ExpenseCategory>,
+    selectedKey: String?,
     onSelect: (ExpenseCategory) -> Unit,
     enabled: Boolean = true,
 ) {
@@ -50,12 +51,12 @@ internal fun ExpenseCategoryTiles(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        for (categories in ExpenseCategory.entries.chunked(2)) {
+        for (row in categories.chunked(2)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (category in categories) {
+                for (category in row) {
                     ExpenseCategoryTile(
                         category = category,
-                        selected = selected == category,
+                        selected = selectedKey == category.storageKey,
                         enabled = enabled,
                         onClick = { onSelect(category) },
                         modifier = Modifier.weight(1f),
@@ -80,6 +81,7 @@ private fun ExpenseCategoryTile(
         ExpenseCategory.Maika -> ExpenseFormGlyph.People to DeepGold
         ExpenseCategory.HusbandWife -> ExpenseFormGlyph.Heart to Color(0xFF3B6648)
         ExpenseCategory.Personal -> ExpenseFormGlyph.Person to Color(0xFF654090)
+        else -> ExpenseFormGlyph.Tag to DeepRose
     }
 
     Surface(
@@ -102,7 +104,7 @@ private fun ExpenseCategoryTile(
             ) {
                 ExpenseFormIcon(glyph, tint, Modifier.size(29.dp))
                 Text(
-                    category.presentation.label,
+                    category.name,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
@@ -128,6 +130,7 @@ internal enum class ExpenseFormGlyph(val pathData: String) {
     Person("M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2z"),
     Calendar("M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z M16 3v4 M8 3v4 M3 10h18"),
     Check("M5 12l4 4 10-10"),
+    Tag("M3 3h8l10 10-8 8L3 11V3z M7 7h.1"),
 }
 
 @Composable

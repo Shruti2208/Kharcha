@@ -31,9 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.money.ExpenseCurrency
-import com.example.kharcha.ui.common.presentation
 import java.math.BigInteger
 
 internal fun List<HomeExpense>.totalInPaise(): BigInteger =
@@ -43,7 +41,7 @@ internal fun List<HomeExpense>.totalInPaise(): BigInteger =
 internal fun HomeExpenseList(
     month: HomeMonth,
     expenses: List<HomeExpense>,
-    category: ExpenseCategory?,
+    category: String?,
     dateLabels: HomeDateLabels,
     currencyFormat: ExpenseCurrency,
     onEditExpense: (Int) -> Unit,
@@ -51,7 +49,7 @@ internal fun HomeExpenseList(
     bottomContentPadding: Dp = 68.dp,
 ) {
     val groups = remember(expenses, category) {
-        expenses.filter { category == null || it.category == category }
+        expenses.filter { category == null || it.category?.storageKey == category }
             .groupBy { it.dayOfMonth }
             .toSortedMap(compareByDescending<Int> { it })
             .entries.toList()
@@ -159,7 +157,7 @@ private fun ExpenseRow(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    expense.category?.presentation?.label ?: "Uncategorized",
+                    expense.category?.name ?: "Uncategorized",
                     color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )

@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +65,8 @@ fun AddExpenseScreen(
 ) {
     val saveState by viewModel.saveState.collectAsStateWithLifecycle()
     val formState by viewModel.formState.collectAsStateWithLifecycle()
+    val categories by viewModel.categories.collectAsStateWithLifecycle()
+    val categorySaveState by viewModel.categorySaveState.collectAsStateWithLifecycle()
     val returnHome by rememberUpdatedState(onBack)
 
     BackHandler(enabled = saveState == ExpenseSaveState.Saving) {}
@@ -81,6 +84,10 @@ fun AddExpenseScreen(
             saveState = saveState,
             modifier = modifier,
             expense = state.expense,
+            categories = categories,
+            categorySaveState = categorySaveState,
+            onAddCategory = viewModel::addCategory,
+            onResetCategorySave = viewModel::resetCategorySave,
         )
         else -> Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             AddExpenseHeader(if (viewModel.isEditing) "Edit Expense" else "Add Expense", onBack, backEnabled = true)
@@ -102,6 +109,10 @@ private fun AddExpenseForm(
     saveState: ExpenseSaveState,
     modifier: Modifier = Modifier,
     expense: SavedExpense? = null,
+    categories: List<ExpenseCategory> = ExpenseCategory.defaults,
+    categorySaveState: CategorySaveState = CategorySaveState.Idle,
+    onAddCategory: (String) -> Unit = {},
+    onResetCategorySave: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val currency = ExpenseCurrency.Default
@@ -109,21 +120,28 @@ private fun AddExpenseForm(
         mutableStateOf(expense?.let { currency.formatForInput(it.amountInPaise, locale) }.orEmpty())
     }
     var title by rememberSaveable(expense?.id) { mutableStateOf(expense?.title.orEmpty()) }
-    var category by rememberSaveable(expense?.id) {
-        mutableStateOf(
-            if (expense == null) ExpenseCategory.Sasural
-            else ExpenseCategory.entries.firstOrNull { it.storageKey == expense.categoryKey },
-        )
+    var categoryKey by rememberSaveable(expense?.id) {
+        mutableStateOf(expense?.categoryKey ?: ExpenseCategory.Sasural.storageKey)
     }
     var date by rememberSaveable(expense?.id) {
         mutableStateOf(expense?.let { TimeUnit.DAYS.toMillis(it.expenseEpochDay) } ?: todayForDatePicker())
     }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showCategoryDialog by rememberSaveable { mutableStateOf(false) }
     var showErrors by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(categorySaveState) {
+        if (categorySaveState is CategorySaveState.Saved) {
+            categoryKey = categorySaveState.categoryKey
+            showCategoryDialog = false
+            onResetCategorySave()
+        }
+    }
 
     val colors = MaterialTheme.colorScheme
     val amountInPaise = remember(amount, locale) { currency.parsePositiveMinorUnits(amount, locale) }
     val validTitle = title.isNotBlank()
+    val validCategory = categories.any { it.storageKey == categoryKey }
     val canEdit = saveState == ExpenseSaveState.Idle || saveState == ExpenseSaveState.Failed
 
     Column(
@@ -176,9 +194,23 @@ private fun AddExpenseForm(
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ExpenseFieldLabel("Category")
-                    ExpenseCategoryTiles(selected = category, onSelect = { category = it }, enabled = canEdit)
-                    if (showErrors && category == null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ExpenseFieldLabel("Category")
+                        TextButton(onClick = { showCategoryDialog = true }, enabled = canEdit) {
+                            Text("Add category")
+                        }
+                    }
+                    ExpenseCategoryTiles(
+                        categories = categories,
+                        selectedKey = categoryKey,
+                        onSelect = { categoryKey = it.storageKey },
+                        enabled = canEdit,
+                    )
+                    if (showErrors && !validCategory) {
                         Text("Choose a category.", color = colors.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -208,8 +240,7 @@ private fun AddExpenseForm(
         Button(
             onClick = {
                 showErrors = true
-                val categoryKey = category?.storageKey
-                if (amountInPaise != null && validTitle && categoryKey != null) {
+                if (amountInPaise != null && validTitle && validCategory) {
                     onSave(title, amountInPaise, categoryKey, date)
                 }
             },
@@ -228,6 +259,18 @@ private fun AddExpenseForm(
                 fontWeight = FontWeight.SemiBold,
             )
         }
+    }
+
+    if (showCategoryDialog) {
+        AddCategoryDialog(
+            saveState = categorySaveState,
+            onSave = onAddCategory,
+            onNameChanged = onResetCategorySave,
+            onDismiss = {
+                showCategoryDialog = false
+                onResetCategorySave()
+            },
+        )
     }
 
     if (showDatePicker) {

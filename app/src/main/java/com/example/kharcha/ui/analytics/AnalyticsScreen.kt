@@ -71,7 +71,7 @@ private fun AnalyticsContent(state: AnalyticsUiState.Loaded) {
             title = "Spending by category",
             subtitle = "${monthNames.months[reportingMonth.month - 1]} ${reportingMonth.year}",
         ) {
-            CategoryDonutChart(state.categoryTotals)
+            CategoryDonutChart(state.categoryTotals, state.categories)
         }
         AnalyticsCard(title = "Monthly spending", subtitle = "Last six months") {
             MonthlySpendingChart(state.monthlyTrend, monthNames)

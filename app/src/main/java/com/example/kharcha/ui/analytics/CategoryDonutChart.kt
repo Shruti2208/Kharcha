@@ -22,31 +22,22 @@ import com.example.kharcha.data.model.CategoryTotal
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.money.ExpenseCurrency
 import com.example.kharcha.ui.common.presentation
-import com.example.kharcha.ui.theme.HusbandWifeColor
-import com.example.kharcha.ui.theme.MaikaColor
-import com.example.kharcha.ui.theme.PersonalColor
-import com.example.kharcha.ui.theme.SasuralColor
 import ir.ehsannarmani.compose_charts.PieChart
 import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.Pie
 
 @Composable
-internal fun CategoryDonutChart(totals: List<CategoryTotal>) {
+internal fun CategoryDonutChart(totals: List<CategoryTotal>, availableCategories: List<ExpenseCategory>) {
     val colors = MaterialTheme.colorScheme
     val unknownColor = colors.outline
-    val categories = remember(totals, unknownColor) {
+    val categories = remember(totals, availableCategories, unknownColor) {
+        val categoriesByKey = availableCategories.associateBy { it.storageKey }
         totals.filter { it.totalInPaise.signum() > 0 }.map { total ->
-            val category = ExpenseCategory.entries.firstOrNull { it.storageKey == total.category }
+            val category = categoriesByKey[total.category]
             CategorySlice(
                 total = total,
-                label = category?.presentation?.label ?: "Uncategorized",
-                color = when (category) {
-                    ExpenseCategory.Sasural -> SasuralColor
-                    ExpenseCategory.Maika -> MaikaColor
-                    ExpenseCategory.HusbandWife -> HusbandWifeColor
-                    ExpenseCategory.Personal -> PersonalColor
-                    null -> unknownColor
-                },
+                label = category?.name ?: "Uncategorized",
+                color = category?.presentation?.chartColor ?: unknownColor,
             )
         }
     }

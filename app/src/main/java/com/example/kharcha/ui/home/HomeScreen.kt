@@ -54,7 +54,7 @@ internal fun HomeScreen(
     val initialMonth = remember { GregorianCalendar().toHomeMonth() }
     var year by rememberSaveable { mutableStateOf(initialMonth.year) }
     var month by rememberSaveable { mutableStateOf(initialMonth.month) }
-    var activeCategory by rememberSaveable { mutableStateOf<ExpenseCategory?>(null) }
+    var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var showMonthPicker by rememberSaveable { mutableStateOf(false) }
     var showCategoryPicker by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -64,7 +64,9 @@ internal fun HomeScreen(
     val dateLabels = remember(locale) { HomeDateLabels(locale) }
     val currencyFormat = ExpenseCurrency.Default
     val monthLabel = dateLabels.monthLabel(selectedMonth)
-    val monthExpenses = (uiState as? HomeUiState.Loaded)?.expensesByMonth?.get(selectedMonth).orEmpty()
+    val loaded = uiState as? HomeUiState.Loaded
+    val categories = loaded?.categories ?: ExpenseCategory.defaults
+    val monthExpenses = loaded?.expensesByMonth?.get(selectedMonth).orEmpty()
     val monthlyTotal = remember(monthExpenses) { monthExpenses.totalInPaise() }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(deleteErrors) {
@@ -95,7 +97,7 @@ internal fun HomeScreen(
             onNextMonth = { selectMonth(selectedMonth.shift(1)) },
             onChooseMonth = { showMonthPicker = true },
         )
-        CategoryChips(activeCategory, onSelect = { activeCategory = it })
+        CategoryChips(categories, activeCategory, onSelect = { activeCategory = it })
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (uiState) {
@@ -160,6 +162,7 @@ internal fun HomeScreen(
 
     if (showCategoryPicker) {
         CategoryFilterSheet(
+            categories = categories,
             activeCategory = activeCategory,
             onDismiss = { showCategoryPicker = false },
             onSelect = {

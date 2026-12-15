@@ -3,12 +3,17 @@ package com.example.kharcha.ui.addexpense
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.kharcha.data.model.ExpenseCategory
+import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
 import com.example.kharcha.data.model.SavedExpense
 import com.example.kharcha.data.repository.ExpenseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -30,6 +35,13 @@ class AddExpenseViewModel @Inject constructor(
     private val repository: ExpenseRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+    internal val categories = repository.observeCategories()
+        .catch { emit(ExpenseCategory.defaults) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExpenseCategory.defaults)
+
+    private val _categorySaveState = MutableStateFlow<CategorySaveState>(CategorySaveState.Idle)
+    internal val categorySaveState = _categorySaveState.asStateFlow()
+
     private val expenseId = savedStateHandle.get<Int>(EXPENSE_ID_ARG)
     internal val isEditing = expenseId != null
     private val _formState = MutableStateFlow<ExpenseFormState>(
@@ -51,6 +63,35 @@ class AddExpenseViewModel @Inject constructor(
                     ExpenseFormState.Unavailable
                 }
             }
+        }
+    }
+
+    internal fun addCategory(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || trimmed.length > MAX_CATEGORY_NAME_LENGTH) return
+        val current = _categorySaveState.value
+        if (current == CategorySaveState.Saving || current is CategorySaveState.Saved) return
+        if (!_categorySaveState.compareAndSet(current, CategorySaveState.Saving)) return
+
+        viewModelScope.launch {
+            try {
+                val category = repository.addCategory(trimmed)
+                _categorySaveState.value = if (category == null) {
+                    CategorySaveState.Duplicate
+                } else {
+                    CategorySaveState.Saved(category.storageKey)
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _categorySaveState.value = CategorySaveState.Failed
+            }
+        }
+    }
+
+    internal fun resetCategorySave() {
+        if (_categorySaveState.value != CategorySaveState.Saving) {
+            _categorySaveState.value = CategorySaveState.Idle
         }
     }
 

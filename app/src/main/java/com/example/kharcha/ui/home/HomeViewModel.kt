@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -36,8 +36,11 @@ class HomeViewModel @Inject constructor(private val repository: ExpenseRepositor
 
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val uiState = loadAttempt.flatMapLatest {
-        repository.observeExpenses()
-            .map<List<SavedExpense>, HomeUiState> { HomeUiState.Loaded(it.toHomeExpensesByMonth()) }
+        // Either Room Flow can refresh the category labels and filters.
+        combine(repository.observeExpenses(), repository.observeCategories()) { expenses, categories ->
+            val loaded: HomeUiState = HomeUiState.Loaded(expenses.toHomeExpensesByMonth(categories), categories)
+            loaded
+        }
             .onStart { emit(HomeUiState.Loading) }
             .catch { emit(HomeUiState.LoadFailed) }
     }.flowOn(Dispatchers.Default)
@@ -64,10 +67,12 @@ class HomeViewModel @Inject constructor(private val repository: ExpenseRepositor
     }
 }
 
-private fun List<SavedExpense>.toHomeExpensesByMonth(): Map<HomeMonth, List<HomeExpense>> {
+private fun List<SavedExpense>.toHomeExpensesByMonth(
+    categories: List<ExpenseCategory>,
+): Map<HomeMonth, List<HomeExpense>> {
     // Read the stored calendar day in UTC so the device time zone cannot shift it.
     val date = GregorianCalendar(TimeZone.getTimeZone("UTC"))
-    val categories = ExpenseCategory.entries.associateBy { it.storageKey }
+    val categoriesByKey = categories.associateBy { it.storageKey }
     val expensesByMonth = mutableMapOf<HomeMonth, MutableList<HomeExpense>>()
 
     for (expense in this) {
@@ -76,7 +81,7 @@ private fun List<SavedExpense>.toHomeExpensesByMonth(): Map<HomeMonth, List<Home
             HomeExpense(
                 id = expense.id,
                 title = expense.title,
-                category = categories[expense.categoryKey],
+                category = categoriesByKey[expense.categoryKey],
                 amountInPaise = expense.amountInPaise,
                 dayOfMonth = date.get(Calendar.DAY_OF_MONTH),
             ),

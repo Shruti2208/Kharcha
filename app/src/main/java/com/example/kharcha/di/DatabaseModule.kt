@@ -1,6 +1,7 @@
 package com.example.kharcha.di
 
 import android.content.Context
+import com.example.kharcha.data.local.CustomCategoryDao
 import com.example.kharcha.data.local.DatabaseProvider
 import com.example.kharcha.data.local.ExpenseDao
 import com.example.kharcha.data.local.ExpenseDatabase
@@ -23,4 +24,7 @@ object DatabaseModule {
     // Reuse the database that Hilt already provides to obtain its DAO.
     @Provides
     fun provideExpenseDao(database: ExpenseDatabase): ExpenseDao = database.expenseDao()
+
+    @Provides
+    fun provideCustomCategoryDao(database: ExpenseDatabase): CustomCategoryDao = database.customCategoryDao()
 }
