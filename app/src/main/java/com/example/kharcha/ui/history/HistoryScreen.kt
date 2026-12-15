@@ -51,7 +51,7 @@ internal fun HistoryScreen(
                 )
                 is HistoryUiState.Loaded -> {
                     if (uiState.months.isEmpty()) {
-                        HistoryMessage("No past expenses yet.", Modifier.align(Alignment.Center))
+                        HistoryMessage("No expenses to show yet.", Modifier.align(Alignment.Center))
                     } else {
                         HistoryMonthList(uiState.months, onOpenMonth)
                     }
@@ -101,6 +101,7 @@ private fun HistoryScreenPreview() {
         HistoryScreen(
             uiState = HistoryUiState.Loaded(
                 listOf(
+                    MonthSummary("2026", "12", BigInteger.valueOf(24_000), 3),
                     MonthSummary("2026", "11", BigInteger.valueOf(15_000), 2),
                     MonthSummary("2026", "10", BigInteger.valueOf(8_500), 1),
                 ),

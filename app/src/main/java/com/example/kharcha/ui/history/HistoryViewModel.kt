@@ -49,11 +49,11 @@ private fun List<SavedExpense>.toMonthSummaries(): List<MonthSummary> {
     val date = GregorianCalendar(TimeZone.getTimeZone("UTC"))
     val chronological = compareBy<HistoryMonth> { it.year }.thenBy { it.month }
 
-    // The lambda returns a year-and-month key for each group. A negative comparison means an earlier month.
+    // Include the current month and past months. A comparison of zero means the same month.
     return groupBy { expense ->
         date.timeInMillis = TimeUnit.DAYS.toMillis(expense.expenseEpochDay)
         date.toHistoryMonth()
-    }.filterKeys { month -> chronological.compare(month, currentMonth) < 0 }
+    }.filterKeys { month -> chronological.compare(month, currentMonth) <= 0 }
         .toSortedMap(chronological.reversed())
         // Destructure each map entry into the month key and its list of expenses.
         .map { (month, expenses) ->
