@@ -26,19 +26,19 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.example.kharcha.money.ExpenseCurrency
 import com.example.kharcha.ui.common.ExpensePageHeader
-import com.example.kharcha.ui.home.DeleteExpenseDialog
-import com.example.kharcha.ui.home.HomeDateLabels
-import com.example.kharcha.ui.home.HomeExpenseList
-import com.example.kharcha.ui.home.HomeMonth
 import com.example.kharcha.ui.home.HomeUiState
-import com.example.kharcha.ui.home.MonthlyTotal
-import com.example.kharcha.ui.home.totalInPaise
+import com.example.kharcha.ui.transactions.DeleteExpenseDialog
+import com.example.kharcha.ui.transactions.ExpenseList
+import com.example.kharcha.ui.transactions.MonthlyTotal
+import com.example.kharcha.ui.transactions.TransactionDateLabels
+import com.example.kharcha.ui.transactions.TransactionMonth
+import com.example.kharcha.ui.transactions.totalInPaise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 
 @Composable
 internal fun HistoryMonthTransactionsScreen(
-    month: HomeMonth,
+    month: TransactionMonth,
     uiState: HomeUiState,
     deleteErrors: Flow<Unit>,
     onBack: () -> Unit,
@@ -48,7 +48,7 @@ internal fun HistoryMonthTransactionsScreen(
 ) {
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
-    val dateLabels = remember(locale) { HomeDateLabels(locale) }
+    val dateLabels = remember(locale) { TransactionDateLabels(locale) }
     val monthLabel = dateLabels.monthLabel(month)
     val currency = ExpenseCurrency.Default
     val expenses = (uiState as? HomeUiState.Loaded)?.expensesByMonth?.get(month).orEmpty()
@@ -76,7 +76,7 @@ internal fun HistoryMonthTransactionsScreen(
                     Text("Couldn’t load expenses.", color = colors.onBackground)
                     TextButton(onClick = onRetry) { Text("Retry") }
                 }
-                is HomeUiState.Loaded -> HomeExpenseList(
+                is HomeUiState.Loaded -> ExpenseList(
                     month = month,
                     expenses = expenses,
                     category = null,

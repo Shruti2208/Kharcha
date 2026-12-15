@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.kharcha.ui.common.BotanicalSprig
+import com.example.kharcha.ui.transactions.TransactionMonth
 
 @Composable
 internal fun HomeMonthSelector(
@@ -64,10 +66,10 @@ internal fun HomeMonthSelector(
 
 @Composable
 internal fun MonthPickerDialog(
-    selected: HomeMonth,
+    selected: TransactionMonth,
     monthNames: Array<String>,
     onDismiss: () -> Unit,
-    onSelect: (HomeMonth) -> Unit,
+    onSelect: (TransactionMonth) -> Unit,
 ) {
     var displayedYear by rememberSaveable { mutableStateOf(selected.year) }
 
@@ -94,7 +96,7 @@ internal fun MonthPickerDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         months.forEach { month ->
-                            val choice = HomeMonth(displayedYear, month)
+                            val choice = TransactionMonth(displayedYear, month)
                             FilterChip(
                                 selected = choice == selected,
                                 onClick = { onSelect(choice) },

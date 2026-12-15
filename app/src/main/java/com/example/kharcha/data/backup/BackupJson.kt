@@ -7,10 +7,10 @@ import android.util.JsonWriter
 import com.example.kharcha.data.local.CustomCategoryEntity
 import com.example.kharcha.data.local.ExpenseEntity
 import com.example.kharcha.data.local.ExpensePhotoEntity
-import com.example.kharcha.data.local.MAX_EXPENSE_PHOTO_BYTES
-import com.example.kharcha.data.local.isValidExpensePhoto
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
+import com.example.kharcha.data.photo.MAX_EXPENSE_PHOTO_BYTES
+import com.example.kharcha.data.photo.isValidExpensePhoto
 import java.io.Reader
 import java.io.Writer
 import java.util.Locale

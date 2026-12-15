@@ -1,4 +1,4 @@
-package com.example.kharcha.ui.home
+package com.example.kharcha.ui.transactions
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape

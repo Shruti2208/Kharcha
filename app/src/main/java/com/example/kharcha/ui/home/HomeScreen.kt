@@ -38,6 +38,14 @@ import androidx.compose.ui.unit.dp
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.money.ExpenseCurrency
 import com.example.kharcha.ui.theme.DeepRose
+import com.example.kharcha.ui.transactions.DeleteExpenseDialog
+import com.example.kharcha.ui.transactions.ExpenseList
+import com.example.kharcha.ui.transactions.MonthlyTotal
+import com.example.kharcha.ui.transactions.TransactionDateLabels
+import com.example.kharcha.ui.transactions.TransactionMonth
+import com.example.kharcha.ui.transactions.shift
+import com.example.kharcha.ui.transactions.toTransactionMonth
+import com.example.kharcha.ui.transactions.totalInPaise
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -56,7 +64,7 @@ internal fun HomeScreen(
     onEditExpense: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val initialMonth = remember { GregorianCalendar().toHomeMonth() }
+    val initialMonth = remember { GregorianCalendar().toTransactionMonth() }
     var year by rememberSaveable { mutableStateOf(initialMonth.year) }
     var month by rememberSaveable { mutableStateOf(initialMonth.month) }
     var activeCategory by rememberSaveable { mutableStateOf<String?>(null) }
@@ -65,9 +73,9 @@ internal fun HomeScreen(
     var showCategoryPicker by rememberSaveable { mutableStateOf(false) }
     var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    val selectedMonth = HomeMonth(year, month)
+    val selectedMonth = TransactionMonth(year, month)
     val locale = LocalConfiguration.current.locales[0]
-    val dateLabels = remember(locale) { HomeDateLabels(locale) }
+    val dateLabels = remember(locale) { TransactionDateLabels(locale) }
     val currencyFormat = ExpenseCurrency.Default
     val monthLabel = dateLabels.monthLabel(selectedMonth)
     val loaded = uiState as? HomeUiState.Loaded
@@ -81,7 +89,7 @@ internal fun HomeScreen(
     val scope = rememberCoroutineScope()
     val colors = MaterialTheme.colorScheme
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val selectMonth: (HomeMonth) -> Unit = { choice ->
+    val selectMonth: (TransactionMonth) -> Unit = { choice ->
         year = choice.year
         month = choice.month
     }
@@ -117,7 +125,7 @@ internal fun HomeScreen(
                     Text("Couldn’t load expenses.", color = colors.onBackground)
                     TextButton(onClick = onRetry) { Text("Retry") }
                 }
-                is HomeUiState.Loaded -> HomeExpenseList(
+                is HomeUiState.Loaded -> ExpenseList(
                     month = selectedMonth,
                     expenses = monthExpenses,
                     category = activeCategory,

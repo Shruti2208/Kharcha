@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.SavedExpense
 import com.example.kharcha.data.repository.ExpenseRepository
+import com.example.kharcha.ui.transactions.TransactionExpense
+import com.example.kharcha.ui.transactions.TransactionMonth
+import com.example.kharcha.ui.transactions.toTransactionMonth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -69,16 +72,16 @@ class HomeViewModel @Inject constructor(private val repository: ExpenseRepositor
 
 private fun List<SavedExpense>.toHomeExpensesByMonth(
     categories: List<ExpenseCategory>,
-): Map<HomeMonth, List<HomeExpense>> {
+): Map<TransactionMonth, List<TransactionExpense>> {
     // Read the stored calendar day in UTC so the device time zone cannot shift it.
     val date = GregorianCalendar(TimeZone.getTimeZone("UTC"))
     val categoriesByKey = categories.associateBy { it.storageKey }
-    val expensesByMonth = mutableMapOf<HomeMonth, MutableList<HomeExpense>>()
+    val expensesByMonth = mutableMapOf<TransactionMonth, MutableList<TransactionExpense>>()
 
     for (expense in this) {
         date.timeInMillis = TimeUnit.DAYS.toMillis(expense.expenseEpochDay)
-        expensesByMonth.getOrPut(date.toHomeMonth()) { mutableListOf() }.add(
-            HomeExpense(
+        expensesByMonth.getOrPut(date.toTransactionMonth()) { mutableListOf() }.add(
+            TransactionExpense(
                 id = expense.id,
                 title = expense.title,
                 category = categoriesByKey[expense.categoryKey],

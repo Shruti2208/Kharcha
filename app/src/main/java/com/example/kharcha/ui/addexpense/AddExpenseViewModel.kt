@@ -4,10 +4,10 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.kharcha.data.local.ExpensePhotoReader
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
 import com.example.kharcha.data.model.SavedExpense
+import com.example.kharcha.data.photo.ExpensePhotoReader
 import com.example.kharcha.data.repository.ExpenseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException

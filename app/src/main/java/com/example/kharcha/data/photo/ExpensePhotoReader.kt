@@ -1,4 +1,4 @@
-package com.example.kharcha.data.local
+package com.example.kharcha.data.photo
 
 import android.content.Context
 import android.graphics.Bitmap

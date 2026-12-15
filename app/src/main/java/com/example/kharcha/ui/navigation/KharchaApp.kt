@@ -27,12 +27,12 @@ import com.example.kharcha.ui.analytics.AnalyticsViewModel
 import com.example.kharcha.ui.history.HistoryMonthTransactionsScreen
 import com.example.kharcha.ui.history.HistoryScreen
 import com.example.kharcha.ui.history.HistoryViewModel
-import com.example.kharcha.ui.home.HomeMonth
 import com.example.kharcha.ui.home.HomeScreen
 import com.example.kharcha.ui.home.HomeViewModel
 import com.example.kharcha.ui.privacy.AppLockState
 import com.example.kharcha.ui.settings.BackupViewModel
 import com.example.kharcha.ui.settings.SettingsScreen
+import com.example.kharcha.ui.transactions.TransactionMonth
 
 private const val HOME_ROUTE = "home"
 private const val ANALYTICS_ROUTE = "analytics"
@@ -137,7 +137,7 @@ internal fun KharchaApp(
                 val viewModel: HomeViewModel = hiltViewModel(entry)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 HistoryMonthTransactionsScreen(
-                    month = HomeMonth(year, month),
+                    month = TransactionMonth(year, month),
                     uiState = uiState,
                     deleteErrors = viewModel.deleteErrors,
                     onBack = {

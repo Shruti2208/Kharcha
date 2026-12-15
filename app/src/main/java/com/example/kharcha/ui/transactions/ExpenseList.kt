@@ -1,9 +1,8 @@
-package com.example.kharcha.ui.home
+package com.example.kharcha.ui.transactions
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,17 +33,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.kharcha.R
 import com.example.kharcha.money.ExpenseCurrency
+import com.example.kharcha.ui.common.StrokeIcon
 import java.math.BigInteger
 
-internal fun List<HomeExpense>.totalInPaise(): BigInteger =
+private const val TRASH_ICON_PATH = "M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7 M14 10v7"
+
+internal fun List<TransactionExpense>.totalInPaise(): BigInteger =
     fold(BigInteger.ZERO) { total, expense -> total + BigInteger.valueOf(expense.amountInPaise) }
 
 @Composable
-internal fun HomeExpenseList(
-    month: HomeMonth,
-    expenses: List<HomeExpense>,
+internal fun ExpenseList(
+    month: TransactionMonth,
+    expenses: List<TransactionExpense>,
     category: String?,
-    dateLabels: HomeDateLabels,
+    dateLabels: TransactionDateLabels,
     currencyFormat: ExpenseCurrency,
     onEditExpense: (Int) -> Unit,
     onDeleteExpense: (Int) -> Unit,
@@ -97,7 +99,7 @@ internal fun HomeExpenseList(
 @Composable
 private fun ExpenseGroup(
     dateLabel: String,
-    expenses: List<HomeExpense>,
+    expenses: List<TransactionExpense>,
     currencyFormat: ExpenseCurrency,
     onEditExpense: (Int) -> Unit,
     onDeleteExpense: (Int) -> Unit,
@@ -146,7 +148,7 @@ private fun ExpenseGroup(
 
 @Composable
 private fun ExpenseRow(
-    expense: HomeExpense,
+    expense: TransactionExpense,
     currencyFormat: ExpenseCurrency,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -182,35 +184,7 @@ private fun ExpenseRow(
             onClick = onDelete,
             modifier = Modifier.semantics { contentDescription = "Delete ${expense.title}" },
         ) {
-            HomeIcon(HomeGlyph.Delete, colors.error, Modifier.size(18.dp))
+            StrokeIcon(TRASH_ICON_PATH, colors.error, Modifier.size(18.dp))
         }
-    }
-}
-
-@Composable
-internal fun MonthlyTotal(monthLabel: String, formattedTotal: String) {
-    val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(start = 26.dp, end = 14.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = colors.primaryContainer,
-            contentColor = colors.onPrimaryContainer,
-            shadowElevation = 2.dp,
-        ) {
-            Row(
-                modifier = Modifier.padding(start = 22.dp, end = 13.dp, top = 9.dp, bottom = 9.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Total ($monthLabel)",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                Text(formattedTotal, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-        }
-        BotanicalSprig(Modifier.align(Alignment.BottomStart).size(44.dp, 46.dp))
     }
 }
