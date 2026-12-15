@@ -33,8 +33,12 @@ internal fun KharchaApp() {
             composable(HOME_ROUTE) { entry ->
                 val viewModel: HomeViewModel = hiltViewModel(entry)
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val deleteState by viewModel.deleteState.collectAsStateWithLifecycle()
                 HomeScreen(
                     uiState = uiState,
+                    deleteState = deleteState,
+                    onDeleteExpense = viewModel::deleteExpense,
+                    onClearDeleteResult = viewModel::clearDeleteResult,
                     onRetry = viewModel::retry,
                     onAddExpense = {
                         navController.navigate(ADD_EXPENSE_ROUTE) { launchSingleTop = true }

@@ -6,10 +6,12 @@ import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.SavedExpense
 import com.example.kharcha.data.repository.ExpenseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.TimeZone
@@ -24,8 +27,10 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(repository: ExpenseRepository) : ViewModel() {
+class HomeViewModel @Inject constructor(private val repository: ExpenseRepository) : ViewModel() {
     private val loadAttempt = MutableStateFlow(0)
+    private val _deleteState = MutableStateFlow(ExpenseDeleteState.Idle)
+    internal val deleteState = _deleteState.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     internal val uiState = loadAttempt.flatMapLatest {
@@ -39,6 +44,28 @@ class HomeViewModel @Inject constructor(repository: ExpenseRepository) : ViewMod
     internal fun retry() {
         loadAttempt.update { it + 1 }
     }
+
+    internal fun deleteExpense(id: Int) {
+        val current = _deleteState.value
+        if (current == ExpenseDeleteState.Deleting || current == ExpenseDeleteState.Deleted) return
+        if (!_deleteState.compareAndSet(current, ExpenseDeleteState.Deleting)) return
+
+        viewModelScope.launch {
+            try {
+                repository.deleteExpense(id)
+                // Room invalidates the read query, which refreshes the list and totals.
+                _deleteState.value = ExpenseDeleteState.Deleted
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _deleteState.value = ExpenseDeleteState.Failed
+            }
+        }
+    }
+
+    internal fun clearDeleteResult() {
+        _deleteState.update { if (it == ExpenseDeleteState.Deleting) it else ExpenseDeleteState.Idle }
+    }
 }
 
 private fun List<SavedExpense>.toHomeExpensesByMonth(): Map<HomeMonth, List<HomeExpense>> {
@@ -51,7 +78,7 @@ private fun List<SavedExpense>.toHomeExpensesByMonth(): Map<HomeMonth, List<Home
         date.timeInMillis = TimeUnit.DAYS.toMillis(expense.expenseEpochDay)
         expensesByMonth.getOrPut(date.toHomeMonth()) { mutableListOf() }.add(
             HomeExpense(
-                id = expense.id.toString(),
+                id = expense.id,
                 title = expense.title,
                 category = categories[expense.categoryKey],
                 amountInPaise = expense.amountInPaise,

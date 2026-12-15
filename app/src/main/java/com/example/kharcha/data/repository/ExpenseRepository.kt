@@ -13,4 +13,6 @@ interface ExpenseRepository {
         categoryKey: String,
         expenseEpochDay: Long,
     )
+
+    suspend fun deleteExpense(id: Int)
 }

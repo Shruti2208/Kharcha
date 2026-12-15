@@ -16,6 +16,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,8 +40,11 @@ import java.util.GregorianCalendar
 @Composable
 internal fun HomeScreen(
     uiState: HomeUiState,
+    deleteState: ExpenseDeleteState,
     onAddExpense: () -> Unit,
     onRetry: () -> Unit,
+    onDeleteExpense: (Int) -> Unit,
+    onClearDeleteResult: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val initialMonth = remember { GregorianCalendar().toHomeMonth() }
@@ -49,7 +53,15 @@ internal fun HomeScreen(
     var activeCategory by rememberSaveable { mutableStateOf<ExpenseCategory?>(null) }
     var showMonthPicker by rememberSaveable { mutableStateOf(false) }
     var showCategoryPicker by rememberSaveable { mutableStateOf(false) }
-    var selectedExpenseId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedExpenseId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(deleteState) {
+        if (deleteState == ExpenseDeleteState.Deleted) {
+            pendingDeleteId = null
+            onClearDeleteResult()
+        }
+    }
 
     val selectedMonth = HomeMonth(year, month)
     val locale = LocalConfiguration.current.locales[0]
@@ -154,7 +166,8 @@ internal fun HomeScreen(
         )
     }
 
-    if (monthExpenses.any { it.id == selectedExpenseId }) {
+    val selectedExpense = monthExpenses.firstOrNull { it.id == selectedExpenseId }
+    if (selectedExpense != null) {
         ExpenseOptionsSheet(
             onDismiss = { selectedExpenseId = null },
             onEdit = {
@@ -162,8 +175,20 @@ internal fun HomeScreen(
                 showMessage("Edit Expense will open here when the form is ready.")
             },
             onDelete = {
-                selectedExpenseId = null
-                showMessage("Deleting expenses isn’t available yet.")
+                onClearDeleteResult()
+                pendingDeleteId = selectedExpense.id
+            },
+        )
+    }
+
+    val pendingExpense = monthExpenses.firstOrNull { it.id == pendingDeleteId }
+    if (pendingExpense != null) {
+        DeleteExpenseDialog(
+            expenseTitle = pendingExpense.title,
+            state = deleteState,
+            onConfirm = { onDeleteExpense(pendingExpense.id) },
+            onDismiss = {
+                onClearDeleteResult()
             },
         )
     }

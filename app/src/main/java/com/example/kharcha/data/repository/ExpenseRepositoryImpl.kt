@@ -38,4 +38,8 @@ class ExpenseRepositoryImpl @Inject constructor(
         )
         expenseDao.insertExpense(expense)
     }
+
+    override suspend fun deleteExpense(id: Int) {
+        expenseDao.deleteExpense(id)
+    }
 }

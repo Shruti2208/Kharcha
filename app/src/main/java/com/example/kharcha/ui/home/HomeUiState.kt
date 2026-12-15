@@ -8,8 +8,12 @@ internal sealed interface HomeUiState {
     data object LoadFailed : HomeUiState
 }
 
+internal enum class ExpenseDeleteState {
+    Idle, Deleting, Deleted, Failed,
+}
+
 data class HomeExpense(
-    val id: String,
+    val id: Int,
     val title: String,
     val category: ExpenseCategory?,
     val amountInPaise: Long,

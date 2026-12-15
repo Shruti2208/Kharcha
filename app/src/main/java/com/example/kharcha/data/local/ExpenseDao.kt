@@ -12,4 +12,7 @@ interface ExpenseDao {
 
     @Query("SELECT * FROM expenses ORDER BY expenseEpochDay DESC, createdAtEpochMillis DESC, id DESC")
     fun observeExpenses(): Flow<List<ExpenseEntity>>
+
+    @Query("DELETE FROM expenses WHERE id = :id")
+    suspend fun deleteExpense(id: Int)
 }
