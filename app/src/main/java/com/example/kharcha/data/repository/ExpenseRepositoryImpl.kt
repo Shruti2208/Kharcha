@@ -1,9 +1,12 @@
 package com.example.kharcha.data.repository
 
+import androidx.room.withTransaction
 import com.example.kharcha.data.local.CustomCategoryDao
 import com.example.kharcha.data.local.CustomCategoryEntity
 import com.example.kharcha.data.local.ExpenseDao
+import com.example.kharcha.data.local.ExpenseDatabase
 import com.example.kharcha.data.local.ExpenseEntity
+import com.example.kharcha.data.local.ExpensePhotoEntity
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
 import com.example.kharcha.data.model.SavedExpense
@@ -16,7 +19,10 @@ import javax.inject.Inject
 class ExpenseRepositoryImpl @Inject constructor(
     private val expenseDao: ExpenseDao,
     private val customCategoryDao: CustomCategoryDao,
+    private val database: ExpenseDatabase,
 ) : ExpenseRepository {
+    private val photoDao = database.expensePhotoDao()
+
     override fun observeExpenses(): Flow<List<SavedExpense>> = expenseDao.observeExpenses().map { entities ->
         entities.map(ExpenseEntity::toSavedExpense)
     }
@@ -38,11 +44,14 @@ class ExpenseRepositoryImpl @Inject constructor(
 
     override suspend fun getExpense(id: Int): SavedExpense? = expenseDao.getExpense(id)?.toSavedExpense()
 
+    override suspend fun getExpensePhoto(id: Int): ByteArray? = photoDao.getPhoto(id)
+
     override suspend fun addExpense(
         title: String,
         amountInPaise: Long,
         categoryKey: String,
         expenseEpochDay: Long,
+        photo: ByteArray?,
     ) {
         val expense = ExpenseEntity(
             title = title,
@@ -52,20 +61,31 @@ class ExpenseRepositoryImpl @Inject constructor(
             // Record when the user saved the expense, even for a backdated entry.
             createdAtEpochMillis = System.currentTimeMillis(),
         )
-        expenseDao.insertExpense(expense)
+        database.withTransaction {
+            val id = expenseDao.insertExpense(expense)
+            if (photo != null) photoDao.setPhoto(ExpensePhotoEntity(id.toInt(), photo))
+        }
     }
 
     override suspend fun deleteExpense(id: Int) {
         expenseDao.deleteExpense(id)
     }
 
-    override suspend fun updateExpense(expense: SavedExpense): Boolean = expenseDao.updateExpense(
-        id = expense.id,
-        title = expense.title,
-        amountInPaise = expense.amountInPaise,
-        categoryKey = expense.categoryKey,
-        expenseEpochDay = expense.expenseEpochDay,
-    ) == 1
+    override suspend fun updateExpense(expense: SavedExpense, photo: ByteArray?): Boolean =
+        database.withTransaction {
+            val updated = expenseDao.updateExpense(
+                id = expense.id,
+                title = expense.title,
+                amountInPaise = expense.amountInPaise,
+                categoryKey = expense.categoryKey,
+                expenseEpochDay = expense.expenseEpochDay,
+            ) == 1
+            if (updated) {
+                if (photo == null) photoDao.deletePhoto(expense.id)
+                else photoDao.setPhoto(ExpensePhotoEntity(expense.id, photo))
+            }
+            updated
+        }
 }
 
 private fun ExpenseEntity.toSavedExpense() = SavedExpense(id, title, amountInPaise, categoryKey, expenseEpochDay)

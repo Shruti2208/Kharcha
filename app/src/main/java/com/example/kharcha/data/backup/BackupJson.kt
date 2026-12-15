@@ -1,10 +1,14 @@
 package com.example.kharcha.data.backup
 
+import android.util.Base64
 import android.util.JsonReader
 import android.util.JsonToken
 import android.util.JsonWriter
 import com.example.kharcha.data.local.CustomCategoryEntity
 import com.example.kharcha.data.local.ExpenseEntity
+import com.example.kharcha.data.local.ExpensePhotoEntity
+import com.example.kharcha.data.local.MAX_EXPENSE_PHOTO_BYTES
+import com.example.kharcha.data.local.isValidExpensePhoto
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
 import java.io.Reader
@@ -14,7 +18,7 @@ import java.util.concurrent.TimeUnit
 
 internal object BackupJson {
     private const val FORMAT = "kharcha-backup"
-    private const val VERSION = 1L
+    private const val VERSION = 2L
 
     fun write(output: Writer, snapshot: BackupSnapshot) {
         with(JsonWriter(output)) {
@@ -42,6 +46,14 @@ internal object BackupJson {
                 endObject()
             }
             endArray()
+            name("photos").beginArray()
+            for (photo in snapshot.photos) {
+                beginObject()
+                name("expenseId").value(photo.expenseId.toLong())
+                name("jpeg").value(Base64.encodeToString(photo.jpeg, Base64.NO_WRAP))
+                endObject()
+            }
+            endArray()
             endObject()
             flush()
         }
@@ -52,24 +64,51 @@ internal object BackupJson {
         var version: Long? = null
         var categories: List<CustomCategoryEntity>? = null
         var expenses: List<ExpenseEntity>? = null
+        var photos: List<ExpensePhotoEntity>? = null
         readFields { field ->
             when (field) {
                 "format" -> format = readString()
                 "version" -> version = readInteger()
                 "customCategories" -> categories = readArray { readCategory() }
                 "expenses" -> expenses = readArray { readExpense() }
+                "photos" -> photos = readArray { readPhoto() }
                 else -> skipValue()
             }
         }
-        require(format == FORMAT && version == VERSION && peek() == JsonToken.END_DOCUMENT)
+        require(format == FORMAT && peek() == JsonToken.END_DOCUMENT)
 
-        val snapshot = BackupSnapshot(requireNotNull(expenses), requireNotNull(categories))
+        val attachedPhotos = when (version) {
+            1L -> emptyList()
+            VERSION -> requireNotNull(photos)
+            else -> throw IllegalArgumentException("Unsupported backup version")
+        }
+        val snapshot = BackupSnapshot(requireNotNull(expenses), requireNotNull(categories), attachedPhotos)
         val keys = ExpenseCategory.defaults.map { it.storageKey }.toMutableSet()
         val names = ExpenseCategory.defaults.map { it.name.lowercase(Locale.ROOT) }.toMutableSet()
         require(snapshot.customCategories.all { keys.add(it.storageKey) && names.add(it.normalizedName) })
         val ids = mutableSetOf<Int>()
         require(snapshot.expenses.all { ids.add(it.id) && it.categoryKey in keys })
+        val photoIds = mutableSetOf<Int>()
+        require(snapshot.photos.all { it.expenseId in ids && photoIds.add(it.expenseId) })
         snapshot
+    }
+
+    private fun JsonReader.readPhoto(): ExpensePhotoEntity {
+        var id: Long? = null
+        var encodedPhoto: String? = null
+        readFields { field ->
+            when (field) {
+                "expenseId" -> id = readInteger()
+                "jpeg" -> encodedPhoto = readString()
+                else -> skipValue()
+            }
+        }
+        val expenseId = requireNotNull(id)
+        val encoded = requireNotNull(encodedPhoto)
+        require(expenseId in 1L..Int.MAX_VALUE.toLong() && encoded.length <= 4 * ((MAX_EXPENSE_PHOTO_BYTES + 2) / 3))
+        val bytes = Base64.decode(encoded, Base64.NO_WRAP)
+        require(isValidExpensePhoto(bytes))
+        return ExpensePhotoEntity(expenseId.toInt(), bytes)
     }
 
     private fun JsonReader.readCategory(): CustomCategoryEntity {

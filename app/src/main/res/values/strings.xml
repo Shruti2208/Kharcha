@@ -3,6 +3,13 @@
     <string name="home_search_title">Search by title</string>
     <string name="home_clear_search">Clear search</string>
     <string name="home_no_search_results">No expenses match your search.</string>
+    <string name="expense_photo_optional">Photo (optional)</string>
+    <string name="expense_photo_preview">Attached expense photo</string>
+    <string name="expense_photo_add">Add photo</string>
+    <string name="expense_photo_change">Change photo</string>
+    <string name="expense_photo_remove">Remove photo</string>
+    <string name="expense_photo_failed">Couldn’t attach this photo. Try another image.</string>
+    <string name="expense_photo_picker_unavailable">The Android photo picker is unavailable.</string>
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_system">System</string>
@@ -10,7 +17,7 @@
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_backup_restore">Backup &amp; restore</string>
-    <string name="settings_backup_description">Save your expenses and custom categories to a backup file.</string>
+    <string name="settings_backup_description">Save your expenses, photos, and custom categories to a backup file.</string>
     <string name="settings_backup_export">Export backup</string>
     <string name="settings_backup_restore_file">Restore from file</string>
     <string name="settings_backup_exporting">Writing backup…</string>
@@ -23,7 +30,7 @@
     <string name="settings_backup_restore_failed">Couldn’t restore the backup. Your existing data is unchanged.</string>
     <string name="settings_backup_picker_unavailable">The Android file picker is unavailable.</string>
     <string name="settings_backup_restore_title">Restore this backup?</string>
-    <string name="settings_backup_restore_confirmation">This will replace the expenses and custom categories on this device with %1$s and %2$s from the backup.</string>
+    <string name="settings_backup_restore_confirmation">This will replace the expenses, photos, and custom categories on this device with %1$s and %2$s from the backup, including any attached photos.</string>
     <string name="settings_backup_replace">Replace and restore</string>
     <string name="settings_backup_cancel">Cancel</string>
     <string name="privacy_title">Privacy</string>

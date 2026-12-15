@@ -1,8 +1,10 @@
 package com.example.kharcha.ui.addexpense
 
+import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.kharcha.data.local.ExpensePhotoReader
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
 import com.example.kharcha.data.model.SavedExpense
@@ -30,9 +32,16 @@ internal sealed interface ExpenseFormState {
     data class Ready(val expense: SavedExpense?) : ExpenseFormState
 }
 
+internal data class ExpensePhotoState(
+    val jpeg: ByteArray? = null,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+)
+
 @HiltViewModel
 class AddExpenseViewModel @Inject constructor(
     private val repository: ExpenseRepository,
+    private val photoReader: ExpensePhotoReader,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     internal val categories = repository.observeCategories()
@@ -50,13 +59,20 @@ class AddExpenseViewModel @Inject constructor(
     internal val formState = _formState.asStateFlow()
     private val _saveState = MutableStateFlow(ExpenseSaveState.Idle)
     internal val saveState = _saveState.asStateFlow()
+    private val _photoState = MutableStateFlow(ExpensePhotoState())
+    internal val photoState = _photoState.asStateFlow()
 
     init {
         if (expenseId != null) {
             viewModelScope.launch {
                 _formState.value = try {
                     val expense = repository.getExpense(expenseId)
-                    if (expense == null) ExpenseFormState.Unavailable else ExpenseFormState.Ready(expense)
+                    if (expense == null) {
+                        ExpenseFormState.Unavailable
+                    } else {
+                        _photoState.value = ExpensePhotoState(jpeg = repository.getExpensePhoto(expenseId))
+                        ExpenseFormState.Ready(expense)
+                    }
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (_: Exception) {
@@ -65,6 +81,29 @@ class AddExpenseViewModel @Inject constructor(
             }
         }
     }
+
+    internal fun pickPhoto(uri: Uri) {
+        if (!canChangePhoto()) return
+        val previous = _photoState.value
+        _photoState.value = previous.copy(loading = true, failed = false)
+        viewModelScope.launch {
+            _photoState.value = try {
+                ExpensePhotoState(jpeg = photoReader.read(uri))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                previous.copy(failed = true)
+            }
+        }
+    }
+
+    internal fun removePhoto() {
+        if (canChangePhoto()) _photoState.value = ExpensePhotoState()
+    }
+
+    private fun canChangePhoto(): Boolean =
+        _formState.value is ExpenseFormState.Ready && !_photoState.value.loading &&
+            (_saveState.value == ExpenseSaveState.Idle || _saveState.value == ExpenseSaveState.Failed)
 
     internal fun addCategory(name: String) {
         val trimmed = name.trim()
@@ -102,6 +141,8 @@ class AddExpenseViewModel @Inject constructor(
         selectedDateUtcMillis: Long,
     ) {
         val form = _formState.value as? ExpenseFormState.Ready ?: return
+        val photo = _photoState.value
+        if (photo.loading) return
         val current = _saveState.value
         if (current == ExpenseSaveState.Saving || current == ExpenseSaveState.Saved) return
         // Claim the save before starting the coroutine so rapid taps can't launch two inserts.
@@ -112,7 +153,7 @@ class AddExpenseViewModel @Inject constructor(
                 val expenseEpochDay = TimeUnit.MILLISECONDS.toDays(selectedDateUtcMillis)
                 val original = form.expense
                 if (original == null) {
-                    repository.addExpense(title.trim(), amountInPaise, categoryKey, expenseEpochDay)
+                    repository.addExpense(title.trim(), amountInPaise, categoryKey, expenseEpochDay, photo.jpeg)
                     _saveState.value = ExpenseSaveState.Saved
                 } else {
                     val updated = repository.updateExpense(
@@ -122,6 +163,7 @@ class AddExpenseViewModel @Inject constructor(
                             categoryKey = categoryKey,
                             expenseEpochDay = expenseEpochDay,
                         ),
+                        photo = photo.jpeg,
                     )
                     _saveState.value = if (updated) ExpenseSaveState.Saved else ExpenseSaveState.Failed
                 }

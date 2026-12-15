@@ -14,14 +14,17 @@ interface ExpenseRepository {
 
     suspend fun getExpense(id: Int): SavedExpense?
 
+    suspend fun getExpensePhoto(id: Int): ByteArray?
+
     suspend fun addExpense(
         title: String,
         amountInPaise: Long,
         categoryKey: String,
         expenseEpochDay: Long,
+        photo: ByteArray? = null,
     )
 
     suspend fun deleteExpense(id: Int)
 
-    suspend fun updateExpense(expense: SavedExpense): Boolean
+    suspend fun updateExpense(expense: SavedExpense, photo: ByteArray?): Boolean
 }

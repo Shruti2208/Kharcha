@@ -1,18 +1,22 @@
 package com.example.kharcha.data.backup
 
 import android.database.sqlite.SQLiteConstraintException
+import android.graphics.Bitmap
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.kharcha.data.local.CustomCategoryEntity
 import com.example.kharcha.data.local.ExpenseDatabase
 import com.example.kharcha.data.local.ExpenseEntity
+import com.example.kharcha.data.local.ExpensePhotoEntity
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.io.StringReader
 import java.io.StringWriter
 
@@ -28,6 +32,29 @@ class BackupTest {
         BackupJson.write(json, snapshot)
 
         assertEquals(snapshot, BackupJson.read(StringReader(json.toString())))
+    }
+
+    @Test
+    fun backupRoundTripKeepsPhotoBytesAndExpenseId() {
+        val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+        val jpeg = try {
+            ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
+        val json = StringWriter()
+        BackupJson.write(json, snapshot.copy(photos = listOf(ExpensePhotoEntity(train.id, jpeg))))
+
+        val restored = BackupJson.read(StringReader(json.toString()))
+        assertEquals(train.id, restored.photos.single().expenseId)
+        assertArrayEquals(jpeg, restored.photos.single().jpeg)
+    }
+
+    @Test
+    fun versionOneBackupWithoutPhotosCanStillBeRead() {
+        val json = """{"format":"kharcha-backup","version":1,"expenses":[],"customCategories":[]}"""
+
+        assertEquals(BackupSnapshot(emptyList(), emptyList()), BackupJson.read(StringReader(json)))
     }
 
     @Test

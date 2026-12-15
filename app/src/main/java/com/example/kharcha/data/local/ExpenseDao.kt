@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ExpenseDao {
     @Insert
-    suspend fun insertExpense(ingredient: ExpenseEntity)
+    suspend fun insertExpense(expense: ExpenseEntity): Long
 
     @Insert
     suspend fun insertAll(expenses: List<ExpenseEntity>)

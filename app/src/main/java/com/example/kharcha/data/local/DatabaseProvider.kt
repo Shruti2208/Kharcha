@@ -2,6 +2,22 @@ package com.example.kharcha.data.local
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+private val addExpensePhotos = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS expense_photos (
+                expenseId INTEGER NOT NULL PRIMARY KEY,
+                jpeg BLOB NOT NULL,
+                FOREIGN KEY(expenseId) REFERENCES expenses(id) ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent(),
+        )
+    }
+}
 
 /** Creates and shares one Room database per app process. */
 object DatabaseProvider {
@@ -17,6 +33,7 @@ object DatabaseProvider {
         )
             // Recreate databases from the original development schema.
             .fallbackToDestructiveMigrationFrom(true, 1)
+            .addMigrations(addExpensePhotos)
             .build()
             .also { database = it }
     }

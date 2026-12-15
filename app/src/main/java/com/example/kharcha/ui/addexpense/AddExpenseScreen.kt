@@ -1,5 +1,6 @@
 package com.example.kharcha.ui.addexpense
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -67,6 +68,7 @@ fun AddExpenseScreen(
     val formState by viewModel.formState.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val categorySaveState by viewModel.categorySaveState.collectAsStateWithLifecycle()
+    val photoState by viewModel.photoState.collectAsStateWithLifecycle()
     val returnHome by rememberUpdatedState(onBack)
 
     BackHandler(enabled = saveState == ExpenseSaveState.Saving) {}
@@ -88,6 +90,9 @@ fun AddExpenseScreen(
             categorySaveState = categorySaveState,
             onAddCategory = viewModel::addCategory,
             onResetCategorySave = viewModel::resetCategorySave,
+            photoState = photoState,
+            onPickPhoto = viewModel::pickPhoto,
+            onRemovePhoto = viewModel::removePhoto,
         )
         else -> Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             AddExpenseHeader(if (viewModel.isEditing) "Edit Expense" else "Add Expense", onBack, backEnabled = true)
@@ -113,6 +118,9 @@ private fun AddExpenseForm(
     categorySaveState: CategorySaveState = CategorySaveState.Idle,
     onAddCategory: (String) -> Unit = {},
     onResetCategorySave: () -> Unit = {},
+    photoState: ExpensePhotoState = ExpensePhotoState(),
+    onPickPhoto: (Uri) -> Unit = {},
+    onRemovePhoto: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val currency = ExpenseCurrency.Default
@@ -222,6 +230,12 @@ private fun AddExpenseForm(
                         enabled = canEdit,
                     )
                 }
+                ExpensePhotoField(
+                    state = photoState,
+                    onPickPhoto = onPickPhoto,
+                    onRemovePhoto = onRemovePhoto,
+                    enabled = canEdit,
+                )
                 Image(
                     painter = painterResource(R.drawable.expense_journal_illustration),
                     contentDescription = null,
@@ -244,7 +258,7 @@ private fun AddExpenseForm(
                     onSave(title, amountInPaise, categoryKey, date)
                 }
             },
-            enabled = canEdit,
+            enabled = canEdit && !photoState.loading,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
                 .heightIn(min = 50.dp),
             shape = RoundedCornerShape(20.dp),
