@@ -35,6 +35,25 @@ class BackupTest {
     }
 
     @Test
+    fun backupRoundTripPreservesArchivedCategories() {
+        val archived = snapshot.copy(customCategories = listOf(travel.copy(archived = true)))
+        val json = StringWriter()
+        BackupJson.write(json, archived)
+
+        assertEquals(archived, BackupJson.read(StringReader(json.toString())))
+    }
+
+    @Test
+    fun versionTwoCategoriesAreRestoredAsActive() {
+        val json = """
+            {"format":"kharcha-backup","version":2,"expenses":[],"photos":[],
+             "customCategories":[{"key":"custom-travel","name":"Travel"}]}
+        """.trimIndent()
+
+        assertEquals(listOf(travel), BackupJson.read(StringReader(json)).customCategories)
+    }
+
+    @Test
     fun backupRoundTripKeepsPhotoBytesAndExpenseId() {
         val bitmap = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
         val jpeg = try {

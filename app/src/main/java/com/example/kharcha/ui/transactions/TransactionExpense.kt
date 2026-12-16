@@ -7,5 +7,6 @@ data class TransactionExpense(
     val title: String,
     val category: ExpenseCategory?,
     val amountInPaise: Long,
-    val dayOfMonth: Int,
+    val expenseEpochDay: Long,
+    val hasPhoto: Boolean = false,
 )

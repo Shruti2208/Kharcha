@@ -1,6 +1,7 @@
 package com.example.kharcha.data.repository
 
 import com.example.kharcha.data.model.ExpenseCategory
+import com.example.kharcha.data.model.ManagedCategory
 import com.example.kharcha.data.model.SavedExpense
 import kotlinx.coroutines.flow.Flow
 
@@ -10,7 +11,13 @@ interface ExpenseRepository {
 
     fun observeCategories(): Flow<List<ExpenseCategory>>
 
+    fun observeManagedCategories(): Flow<List<ManagedCategory>>
+
     suspend fun addCategory(name: String): ExpenseCategory?
+
+    suspend fun deleteUnusedCategory(key: String): Boolean
+
+    suspend fun archiveUsedCategory(key: String): Boolean
 
     suspend fun getExpense(id: Int): SavedExpense?
 

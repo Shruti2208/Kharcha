@@ -1,22 +1,19 @@
 package com.example.kharcha.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,22 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.ui.common.presentation
 import com.example.kharcha.ui.theme.DarkPlum
 import com.example.kharcha.ui.theme.DeepRose
-
-private val ExpenseCategory.glyph: HomeGlyph
-    get() = when (this) {
-        ExpenseCategory.Sasural -> HomeGlyph.House
-        ExpenseCategory.Maika -> HomeGlyph.People
-        ExpenseCategory.HusbandWife -> HomeGlyph.Heart
-        ExpenseCategory.Personal -> HomeGlyph.Person
-        else -> HomeGlyph.More
-    }
+import com.example.kharcha.ui.theme.TextSecondary
 
 @Composable
 internal fun CategoryChips(
@@ -62,52 +50,28 @@ internal fun CategoryChips(
                 else -> colors.onSurface
             }
             Surface(
-                onClick = { onSelect(category?.storageKey) },
-                modifier = Modifier.semantics { selected = isSelected },
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).selectable(
+                    selected = isSelected,
+                    role = Role.RadioButton,
+                    onClick = { onSelect(category?.storageKey) },
+                ),
                 shape = CircleShape,
                 color = background,
                 contentColor = foreground,
+                border = if (isSelected) null else BorderStroke(
+                    1.dp, if (category == null) colors.outline else TextSecondary,
+                ),
                 shadowElevation = 1.dp,
             ) {
                 Box(
-                    modifier = Modifier.heightIn(min = 40.dp).padding(horizontal = 9.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(category?.name ?: "All", style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun CategoryFilterSheet(
-    categories: List<ExpenseCategory>,
-    activeCategory: String?,
-    onDismiss: () -> Unit,
-    onSelect: (String?) -> Unit,
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        SheetHeading("Filter by Category", onDismiss)
-        Column(
-            Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp).padding(bottom = 20.dp).selectableGroup(),
-        ) {
-            for (category in listOf(null) + categories) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .selectable(
-                            selected = category?.storageKey == activeCategory,
-                            role = Role.RadioButton,
-                            onClick = { onSelect(category?.storageKey) },
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    RadioButton(selected = category?.storageKey == activeCategory, onClick = null)
-                    HomeIcon(category?.glyph ?: HomeGlyph.More, MaterialTheme.colorScheme.primary)
-                    Text(category?.name ?: "All Categories")
+                    Text(
+                        text = category?.name ?: "All",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    )
                 }
             }
         }

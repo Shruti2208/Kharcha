@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +44,7 @@ internal fun SettingsScreen(
     backupViewModel: BackupViewModel,
     lockState: AppLockState,
     onLockEnabledChange: (Boolean) -> Unit,
+    onOpenCategories: () -> Unit,
     onBack: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -62,6 +64,15 @@ internal fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             AppearanceCard(selectedMode, onSelectMode)
+            SettingsCard(stringResource(R.string.categories_title)) {
+                OutlinedButton(
+                    onClick = onOpenCategories,
+                    enabled = !backupBusy,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                ) {
+                    Text(stringResource(R.string.categories_manage))
+                }
+            }
             BackupSettingsSection(backupState, backupViewModel)
             PrivacySettingsSection(lockState, onLockEnabledChange)
         }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.kharcha.R
+import com.example.kharcha.ui.common.announceChanges
 import com.example.kharcha.ui.privacy.AppLockState
 import com.example.kharcha.ui.privacy.BiometricAvailability
 
@@ -30,7 +32,7 @@ internal fun PrivacySettingsSection(state: AppLockState, onLockEnabledChange: (B
     }
     SettingsCard(stringResource(R.string.privacy_title)) {
         Row(
-            modifier = Modifier.fillMaxWidth().toggleable(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(
                 value = state.enabled,
                 enabled = canToggle,
                 role = Role.Switch,
@@ -52,7 +54,7 @@ internal fun PrivacySettingsSection(state: AppLockState, onLockEnabledChange: (B
         state.error?.let { error ->
             Text(
                 text = error,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp).announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )

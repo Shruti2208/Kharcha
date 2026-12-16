@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit
 
 internal object BackupJson {
     private const val FORMAT = "kharcha-backup"
-    private const val VERSION = 2L
+    private const val VERSION = 3L
 
     fun write(output: Writer, snapshot: BackupSnapshot) {
         with(JsonWriter(output)) {
@@ -31,6 +31,7 @@ internal object BackupJson {
                 beginObject()
                 name("key").value(category.storageKey)
                 name("name").value(category.name)
+                name("archived").value(category.archived)
                 endObject()
             }
             endArray()
@@ -79,7 +80,7 @@ internal object BackupJson {
 
         val attachedPhotos = when (version) {
             1L -> emptyList()
-            VERSION -> requireNotNull(photos)
+            2L, VERSION -> requireNotNull(photos)
             else -> throw IllegalArgumentException("Unsupported backup version")
         }
         val snapshot = BackupSnapshot(requireNotNull(expenses), requireNotNull(categories), attachedPhotos)
@@ -114,10 +115,12 @@ internal object BackupJson {
     private fun JsonReader.readCategory(): CustomCategoryEntity {
         var key: String? = null
         var label: String? = null
+        var archived = false
         readFields { field ->
             when (field) {
                 "key" -> key = readString()
                 "name" -> label = readString()
+                "archived" -> archived = nextBoolean()
                 else -> skipValue()
             }
         }
@@ -125,7 +128,7 @@ internal object BackupJson {
         val name = requireNotNull(label)
         require(storageKey.isNotBlank() && name.isNotBlank() && name.length <= MAX_CATEGORY_NAME_LENGTH)
         require(name == name.trim())
-        return CustomCategoryEntity(storageKey, name, name.lowercase(Locale.ROOT))
+        return CustomCategoryEntity(storageKey, name, name.lowercase(Locale.ROOT), archived)
     }
 
     private fun JsonReader.readExpense(): ExpenseEntity {

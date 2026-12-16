@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
@@ -86,7 +85,8 @@ private fun List<SavedExpense>.toHomeExpensesByMonth(
                 title = expense.title,
                 category = categoriesByKey[expense.categoryKey],
                 amountInPaise = expense.amountInPaise,
-                dayOfMonth = date.get(Calendar.DAY_OF_MONTH),
+                expenseEpochDay = expense.expenseEpochDay,
+                hasPhoto = expense.hasPhoto,
             ),
         )
     }

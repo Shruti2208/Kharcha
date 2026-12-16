@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,11 +18,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.kharcha.R
 import com.example.kharcha.data.model.MonthSummary
 import com.example.kharcha.ui.common.ExpensePageHeader
+import com.example.kharcha.ui.common.LabeledProgressIndicator
+import com.example.kharcha.ui.common.announceChanges
 import com.example.kharcha.ui.theme.KharchaTheme
 import java.math.BigInteger
 import java.text.DateFormatSymbols
@@ -44,7 +47,10 @@ internal fun HistoryScreen(
         ExpensePageHeader(title = "History", onBack = onBack)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (uiState) {
-                HistoryUiState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                HistoryUiState.Loading -> LabeledProgressIndicator(
+                    stringResource(R.string.accessibility_loading_history),
+                    Modifier.align(Alignment.Center),
+                )
                 HistoryUiState.LoadFailed -> HistoryMessage(
                     message = "Couldn’t load expense history.",
                     modifier = Modifier.align(Alignment.Center),
@@ -64,7 +70,7 @@ internal fun HistoryScreen(
 @Composable
 private fun HistoryMonthList(months: List<MonthSummary>, onOpenMonth: (MonthSummary) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    val monthNames = remember(locale) { DateFormatSymbols.getInstance(locale).shortMonths }
+    val monthNames = remember(locale) { DateFormatSymbols.getInstance(locale).months }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -87,7 +93,7 @@ private fun HistoryMonthList(months: List<MonthSummary>, onOpenMonth: (MonthSumm
 private fun HistoryMessage(message: String, modifier: Modifier = Modifier) {
     Text(
         text = message,
-        modifier = modifier.padding(20.dp),
+        modifier = modifier.padding(20.dp).announceChanges(),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

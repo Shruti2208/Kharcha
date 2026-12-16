@@ -36,13 +36,16 @@ internal class ExpenseCurrency(currencyCode: String, displayLocale: Locale) {
         return BigDecimal.valueOf(minorUnits, fractionDigits).toPlainString().replace('.', separator)
     }
 
-    fun parsePositiveMinorUnits(input: String, inputLocale: Locale): Long? {
+    fun parsePositiveMinorUnits(input: String, inputLocale: Locale): Long? =
+        parseNonnegativeMinorUnits(input, inputLocale)?.takeIf { it > 0 }
+
+    fun parseNonnegativeMinorUnits(input: String, inputLocale: Locale): Long? {
         val separator = DecimalFormatSymbols.getInstance(inputLocale).decimalSeparator
         val normalized = input.trim().replace(separator, '.')
         if (!amountPattern.matches(normalized)) return null
 
         return try {
-            normalized.toBigDecimal().movePointRight(fractionDigits).longValueExact().takeIf { it > 0 }
+            normalized.toBigDecimal().movePointRight(fractionDigits).longValueExact()
         } catch (_: ArithmeticException) {
             null
         }

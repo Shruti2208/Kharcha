@@ -19,6 +19,12 @@ private val addExpensePhotos = object : Migration(2, 3) {
     }
 }
 
+private val addCategoryArchive = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE custom_categories ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 /** Creates and shares one Room database per app process. */
 object DatabaseProvider {
     private var database: ExpenseDatabase? = null
@@ -33,7 +39,7 @@ object DatabaseProvider {
         )
             // Recreate databases from the original development schema.
             .fallbackToDestructiveMigrationFrom(true, 1)
-            .addMigrations(addExpensePhotos)
+            .addMigrations(addExpensePhotos, addCategoryArchive)
             .build()
             .also { database = it }
     }

@@ -30,10 +30,13 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.kharcha.R
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.ui.common.presentation
 import com.example.kharcha.ui.theme.DarkPlum
@@ -47,11 +50,12 @@ internal fun ExpenseCategoryTiles(
     onSelect: (ExpenseCategory) -> Unit,
     enabled: Boolean = true,
 ) {
+    val columns = if (LocalDensity.current.fontScale >= 1.3f) 1 else 2
     Column(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        for (row in categories.chunked(2)) {
+        for (row in categories.chunked(columns)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (category in row) {
                     ExpenseCategoryTile(
@@ -109,6 +113,9 @@ private fun ExpenseCategoryTile(
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
+                if (category.archived) {
+                    Text(stringResource(R.string.categories_archived), style = MaterialTheme.typography.bodySmall)
+                }
             }
             if (selected) {
                 Box(

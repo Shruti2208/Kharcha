@@ -1,9 +1,18 @@
 package com.example.kharcha.data.local
 
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
+
+// Read attachment presence without loading the stored image bytes.
+private const val EXPENSES_WITH_PHOTO = """
+    SELECT expenses.*, expense_photos.expenseId IS NOT NULL AS hasPhoto
+    FROM expenses LEFT JOIN expense_photos ON expense_photos.expenseId = expenses.id
+"""
+
+data class ExpenseWithPhoto(@Embedded val expense: ExpenseEntity, val hasPhoto: Boolean)
 
 @Dao
 interface ExpenseDao {
@@ -19,11 +28,13 @@ interface ExpenseDao {
     @Query("DELETE FROM expenses")
     suspend fun deleteAll()
 
-    @Query("SELECT * FROM expenses ORDER BY expenseEpochDay DESC, createdAtEpochMillis DESC, id DESC")
-    fun observeExpenses(): Flow<List<ExpenseEntity>>
+    @Query(
+        EXPENSES_WITH_PHOTO + "ORDER BY expenses.expenseEpochDay DESC, expenses.createdAtEpochMillis DESC, expenses.id DESC",
+    )
+    fun observeExpenses(): Flow<List<ExpenseWithPhoto>>
 
-    @Query("SELECT * FROM expenses WHERE id = :id")
-    suspend fun getExpense(id: Int): ExpenseEntity?
+    @Query(EXPENSES_WITH_PHOTO + "WHERE expenses.id = :id")
+    suspend fun getExpense(id: Int): ExpenseWithPhoto?
 
     @Query("""
         UPDATE expenses SET title = :title, amountInPaise = :amountInPaise,

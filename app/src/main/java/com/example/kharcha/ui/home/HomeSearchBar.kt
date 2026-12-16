@@ -14,8 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.kharcha.R
@@ -29,9 +27,8 @@ internal fun HomeSearchBar(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)
-            .semantics { contentDescription = hint },
-        placeholder = { Text(hint, style = MaterialTheme.typography.bodyMedium) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        label = { Text(hint) },
         leadingIcon = {
             HomeIcon(HomeGlyph.Search, colors.onSurfaceVariant, Modifier.size(20.dp))
         },
@@ -48,7 +45,7 @@ internal fun HomeSearchBar(query: String, onQueryChange: (String) -> Unit) {
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = colors.surface,
             unfocusedContainerColor = colors.surface,
-            unfocusedBorderColor = colors.outlineVariant,
+            unfocusedBorderColor = colors.outline,
         ),
     )
 }

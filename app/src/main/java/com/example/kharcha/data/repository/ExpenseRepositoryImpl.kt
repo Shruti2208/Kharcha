@@ -7,8 +7,10 @@ import com.example.kharcha.data.local.ExpenseDao
 import com.example.kharcha.data.local.ExpenseDatabase
 import com.example.kharcha.data.local.ExpenseEntity
 import com.example.kharcha.data.local.ExpensePhotoEntity
+import com.example.kharcha.data.local.ExpenseWithPhoto
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
+import com.example.kharcha.data.model.ManagedCategory
 import com.example.kharcha.data.model.SavedExpense
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -23,13 +25,22 @@ class ExpenseRepositoryImpl @Inject constructor(
 ) : ExpenseRepository {
     private val photoDao = database.expensePhotoDao()
 
-    override fun observeExpenses(): Flow<List<SavedExpense>> = expenseDao.observeExpenses().map { entities ->
-        entities.map(ExpenseEntity::toSavedExpense)
+    override fun observeExpenses(): Flow<List<SavedExpense>> = expenseDao.observeExpenses().map { rows ->
+        rows.map(ExpenseWithPhoto::toSavedExpense)
     }
 
     override fun observeCategories(): Flow<List<ExpenseCategory>> = customCategoryDao.observeCategories().map { rows ->
-        ExpenseCategory.defaults + rows.map { ExpenseCategory(it.storageKey, it.name) }
+        ExpenseCategory.defaults + rows.map(CustomCategoryEntity::toExpenseCategory)
     }
+
+    override fun observeManagedCategories(): Flow<List<ManagedCategory>> =
+        customCategoryDao.observeCategoryUsage().map { rows ->
+            rows.map { ManagedCategory(it.category.toExpenseCategory(), it.hasExpenses) }
+        }
+
+    override suspend fun deleteUnusedCategory(key: String): Boolean = customCategoryDao.deleteUnused(key) == 1
+
+    override suspend fun archiveUsedCategory(key: String): Boolean = customCategoryDao.archiveUsed(key) == 1
 
     override suspend fun addCategory(name: String): ExpenseCategory? {
         val trimmed = name.trim()
@@ -62,6 +73,7 @@ class ExpenseRepositoryImpl @Inject constructor(
             createdAtEpochMillis = System.currentTimeMillis(),
         )
         database.withTransaction {
+            check(isCategoryAssignable(categoryKey)) { "Category is unavailable" }
             val id = expenseDao.insertExpense(expense)
             if (photo != null) photoDao.setPhoto(ExpensePhotoEntity(id.toInt(), photo))
         }
@@ -73,6 +85,11 @@ class ExpenseRepositoryImpl @Inject constructor(
 
     override suspend fun updateExpense(expense: SavedExpense, photo: ByteArray?): Boolean =
         database.withTransaction {
+            // Existing transactions can keep their category after it is archived.
+            val currentKey = expenseDao.getExpense(expense.id)?.expense?.categoryKey ?: return@withTransaction false
+            if (currentKey != expense.categoryKey && !isCategoryAssignable(expense.categoryKey)) {
+                return@withTransaction false
+            }
             val updated = expenseDao.updateExpense(
                 id = expense.id,
                 title = expense.title,
@@ -86,6 +103,18 @@ class ExpenseRepositoryImpl @Inject constructor(
             }
             updated
         }
+
+    private suspend fun isCategoryAssignable(key: String): Boolean =
+        ExpenseCategory.defaults.any { it.storageKey == key } || customCategoryDao.isActive(key)
 }
 
-private fun ExpenseEntity.toSavedExpense() = SavedExpense(id, title, amountInPaise, categoryKey, expenseEpochDay)
+private fun CustomCategoryEntity.toExpenseCategory() = ExpenseCategory(storageKey, name, archived)
+
+private fun ExpenseWithPhoto.toSavedExpense() = SavedExpense(
+    id = expense.id,
+    title = expense.title,
+    amountInPaise = expense.amountInPaise,
+    categoryKey = expense.categoryKey,
+    expenseEpochDay = expense.expenseEpochDay,
+    hasPhoto = hasPhoto,
+)

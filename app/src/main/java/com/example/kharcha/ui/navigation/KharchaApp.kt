@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,13 +30,19 @@ import com.example.kharcha.ui.history.HistoryMonthTransactionsScreen
 import com.example.kharcha.ui.history.HistoryScreen
 import com.example.kharcha.ui.history.HistoryViewModel
 import com.example.kharcha.ui.home.HomeScreen
+import com.example.kharcha.ui.home.HomeExpenseFilters
+import com.example.kharcha.ui.home.HomeFiltersScreen
 import com.example.kharcha.ui.home.HomeViewModel
 import com.example.kharcha.ui.privacy.AppLockState
 import com.example.kharcha.ui.settings.BackupViewModel
 import com.example.kharcha.ui.settings.SettingsScreen
+import com.example.kharcha.ui.settings.categories.ManageCategoriesScreen
+import com.example.kharcha.ui.settings.categories.ManageCategoriesViewModel
 import com.example.kharcha.ui.transactions.TransactionMonth
 
 private const val HOME_ROUTE = "home"
+private const val HOME_FILTERS_ROUTE = "home/filters"
+private const val CATEGORIES_ROUTE = "settings/categories"
 private const val ANALYTICS_ROUTE = "analytics"
 private const val SETTINGS_ROUTE = "settings"
 private const val HISTORY_ROUTE = "history"
@@ -52,6 +60,9 @@ internal fun KharchaApp(
     onLockEnabledChange: (Boolean) -> Unit,
 ) {
     val navController = rememberNavController()
+    val filters = rememberSaveable(stateSaver = HomeExpenseFilters.Saver) {
+        mutableStateOf(HomeExpenseFilters())
+    }
     val currentThemeMode = rememberUpdatedState(themeMode)
     val currentLockState = rememberUpdatedState(lockState)
 
@@ -69,6 +80,10 @@ internal fun KharchaApp(
                     deleteErrors = viewModel.deleteErrors,
                     onDeleteExpense = viewModel::deleteExpense,
                     onRetry = viewModel::retry,
+                    filters = filters.value,
+                    onOpenFilters = {
+                        navController.navigate(HOME_FILTERS_ROUTE) { launchSingleTop = true }
+                    },
                     onAddExpense = {
                         navController.navigate(ADD_EXPENSE_ROUTE) { launchSingleTop = true }
                     },
@@ -86,6 +101,25 @@ internal fun KharchaApp(
                     },
                 )
             }
+            composable(HOME_FILTERS_ROUTE) { entry ->
+                val applyFilters: (HomeExpenseFilters) -> Unit = { applied ->
+                    if (navController.currentBackStackEntry == entry) {
+                        filters.value = applied
+                        navController.popBackStack()
+                    }
+                }
+                HomeFiltersScreen(
+                    filters = filters.value,
+                    onApply = applyFilters,
+                    onReset = { applyFilters(HomeExpenseFilters()) },
+                    onBack = {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                    },
+                    onOpenCategories = {
+                        navController.navigate(CATEGORIES_ROUTE) { launchSingleTop = true }
+                    },
+                )
+            }
             composable(SETTINGS_ROUTE) { entry ->
                 val backupViewModel: BackupViewModel = hiltViewModel(entry)
                 SettingsScreen(
@@ -94,6 +128,18 @@ internal fun KharchaApp(
                     backupViewModel = backupViewModel,
                     lockState = currentLockState.value,
                     onLockEnabledChange = onLockEnabledChange,
+                    onOpenCategories = {
+                        navController.navigate(CATEGORIES_ROUTE) { launchSingleTop = true }
+                    },
+                    onBack = {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                    },
+                )
+            }
+            composable(CATEGORIES_ROUTE) { entry ->
+                val viewModel: ManageCategoriesViewModel = hiltViewModel(entry)
+                ManageCategoriesScreen(
+                    viewModel = viewModel,
                     onBack = {
                         if (navController.currentBackStackEntry == entry) navController.popBackStack()
                     },

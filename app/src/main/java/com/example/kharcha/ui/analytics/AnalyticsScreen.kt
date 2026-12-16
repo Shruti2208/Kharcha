@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -21,11 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.kharcha.R
 import com.example.kharcha.ui.common.ExpensePageHeader
+import com.example.kharcha.ui.common.LabeledProgressIndicator
+import com.example.kharcha.ui.common.announceChanges
 import java.text.DateFormatSymbols
 
 @Composable
@@ -43,10 +46,10 @@ internal fun AnalyticsScreen(
         ExpensePageHeader(title = "Analytics", onBack = onBack)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             when (uiState) {
-                AnalyticsUiState.Loading -> CircularProgressIndicator()
+                AnalyticsUiState.Loading -> LabeledProgressIndicator(stringResource(R.string.accessibility_loading_analytics))
                 AnalyticsUiState.LoadFailed -> Text(
                     text = "Couldn’t load spending analytics.",
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(16.dp).announceChanges(),
                     textAlign = TextAlign.Center,
                     color = colors.onSurfaceVariant,
                 )

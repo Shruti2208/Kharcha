@@ -5,8 +5,8 @@ Kharcha is an offline-first Android expense diary for tracking spending in India
 ## Features
 
 - **Expenses** — Add, edit, or delete expenses. The date defaults to today and can be backdated. Attach one optional photo and replace or remove it when editing the expense. Deletion asks for confirmation.
-- **Categories** — Choose Sasural, Maika, Husband Wife, or Personal, or create a custom category from the expense form.
-- **Home** — Browse expenses by month, filter by category, and search by title within the selected month and category. Expenses are grouped by date with daily subtotals and a full-month total.
+- **Categories** — Choose a built-in or active custom category on the expense form. Create custom categories in **Settings → Manage categories**, delete unused ones, or archive ones with expenses to preserve their history.
+- **Home** — Browse expenses by month or a custom date range. Combine title search and category chips with amount and photo filters. Expenses are grouped by date, and the total covers the full selected month or range.
 - **History** — Browse months with saved expenses, including the current month. Each card shows the total and expense count. Tap a month to open its transactions.
 - **Analytics** — See this month’s spending by category in a donut chart and compare monthly totals in a six-month bar chart.
 - **Appearance** — Choose System, Light, or Dark in Settings. The app remembers your choice.

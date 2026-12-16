@@ -16,8 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.kharcha.R
 import com.example.kharcha.data.model.CategoryTotal
 import com.example.kharcha.data.model.ExpenseCategory
 import com.example.kharcha.money.ExpenseCurrency
@@ -52,6 +57,8 @@ internal fun CategoryDonutChart(totals: List<CategoryTotal>, availableCategories
 
     val currency = ExpenseCurrency.Default
     val total = remember(categories) { categories.sumOf { it.total.totalInPaise } }
+    val formattedTotal = currency.format(total)
+    val largeText = LocalDensity.current.fontScale >= 1.3f
     // Charts use Double for geometry. The displayed amounts keep the original paise totals.
     val slices = remember(categories) {
         categories.map { Pie(label = it.label, data = it.total.totalInPaise.toDouble(), color = it.color) }
@@ -63,51 +70,60 @@ internal fun CategoryDonutChart(totals: List<CategoryTotal>, availableCategories
     ) {
         Box(contentAlignment = Alignment.Center) {
             PieChart(
-                modifier = Modifier.size(196.dp),
+                modifier = Modifier.size(196.dp).clearAndSetSemantics {},
                 data = slices,
                 startDegree = -90f,
                 style = Pie.Style.Stroke(width = 26.dp),
                 labelHelperProperties = LabelHelperProperties(enabled = false),
             )
-            Column(
-                modifier = Modifier.matchParentSize().padding(horizontal = 30.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = currency.format(total),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = "Total spent",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
+            if (!largeText) {
+                CategoryChartTotal(
+                    formattedTotal,
+                    Modifier.matchParentSize().padding(horizontal = 30.dp),
                 )
             }
+        }
+        if (largeText) {
+            CategoryChartTotal(formattedTotal, Modifier.fillMaxWidth())
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             categories.forEach { category ->
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(Modifier.size(10.dp).background(category.color, CircleShape))
-                    Text(
-                        text = category.label,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        text = currency.format(category.total.totalInPaise),
-                        textAlign = TextAlign.End,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    val amount = currency.format(category.total.totalInPaise)
+                    if (largeText) {
+                        Column(Modifier.weight(1f)) {
+                            Text(category.label, style = MaterialTheme.typography.bodyMedium)
+                            Text(amount, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    } else {
+                        Text(category.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(amount, textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CategoryChartTotal(amount: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(amount, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.analytics_total_spent),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

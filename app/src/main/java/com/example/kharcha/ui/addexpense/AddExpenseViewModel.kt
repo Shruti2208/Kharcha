@@ -5,7 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.kharcha.data.model.ExpenseCategory
-import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
 import com.example.kharcha.data.model.SavedExpense
 import com.example.kharcha.data.photo.ExpensePhotoReader
 import com.example.kharcha.data.repository.ExpenseRepository
@@ -47,9 +46,6 @@ class AddExpenseViewModel @Inject constructor(
     internal val categories = repository.observeCategories()
         .catch { emit(ExpenseCategory.defaults) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ExpenseCategory.defaults)
-
-    private val _categorySaveState = MutableStateFlow<CategorySaveState>(CategorySaveState.Idle)
-    internal val categorySaveState = _categorySaveState.asStateFlow()
 
     private val expenseId = savedStateHandle.get<Int>(EXPENSE_ID_ARG)
     internal val isEditing = expenseId != null
@@ -104,35 +100,6 @@ class AddExpenseViewModel @Inject constructor(
     private fun canChangePhoto(): Boolean =
         _formState.value is ExpenseFormState.Ready && !_photoState.value.loading &&
             (_saveState.value == ExpenseSaveState.Idle || _saveState.value == ExpenseSaveState.Failed)
-
-    internal fun addCategory(name: String) {
-        val trimmed = name.trim()
-        if (trimmed.isEmpty() || trimmed.length > MAX_CATEGORY_NAME_LENGTH) return
-        val current = _categorySaveState.value
-        if (current == CategorySaveState.Saving || current is CategorySaveState.Saved) return
-        if (!_categorySaveState.compareAndSet(current, CategorySaveState.Saving)) return
-
-        viewModelScope.launch {
-            try {
-                val category = repository.addCategory(trimmed)
-                _categorySaveState.value = if (category == null) {
-                    CategorySaveState.Duplicate
-                } else {
-                    CategorySaveState.Saved(category.storageKey)
-                }
-            } catch (cancellation: CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-                _categorySaveState.value = CategorySaveState.Failed
-            }
-        }
-    }
-
-    internal fun resetCategorySave() {
-        if (_categorySaveState.value != CategorySaveState.Saving) {
-            _categorySaveState.value = CategorySaveState.Idle
-        }
-    }
 
     internal fun saveExpense(
         title: String,

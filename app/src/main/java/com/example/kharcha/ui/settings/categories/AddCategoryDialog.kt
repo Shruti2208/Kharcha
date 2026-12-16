@@ -1,4 +1,4 @@
-package com.example.kharcha.ui.addexpense
+package com.example.kharcha.ui.settings.categories
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
@@ -13,37 +13,34 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.example.kharcha.R
 import com.example.kharcha.data.model.MAX_CATEGORY_NAME_LENGTH
-
-internal sealed interface CategorySaveState {
-    data object Idle : CategorySaveState
-    data object Saving : CategorySaveState
-    data object Duplicate : CategorySaveState
-    data object Failed : CategorySaveState
-    data class Saved(val categoryKey: String) : CategorySaveState
-}
+import com.example.kharcha.ui.common.announceChanges
 
 @Composable
 internal fun AddCategoryDialog(
-    saveState: CategorySaveState,
+    saveState: CategoryActionState,
     onSave: (String) -> Unit,
     onNameChanged: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    val saving = saveState == CategorySaveState.Saving || saveState is CategorySaveState.Saved
+    val saving = saveState.isBusy
     val tooLong = name.trim().length > MAX_CATEGORY_NAME_LENGTH
-    val error = when {
-        tooLong -> "Use up to $MAX_CATEGORY_NAME_LENGTH characters."
-        saveState == CategorySaveState.Duplicate -> "A category with this name already exists."
-        saveState == CategorySaveState.Failed -> "Couldn’t add the category. Try again."
+    val errorMessage = when {
+        tooLong -> stringResource(R.string.categories_name_length, MAX_CATEGORY_NAME_LENGTH)
+        saveState == CategoryActionState.Duplicate -> stringResource(R.string.categories_duplicate)
+        saveState == CategoryActionState.Failed -> stringResource(R.string.categories_add_failed)
         else -> null
     }
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Add category") },
+        title = { Text(stringResource(R.string.categories_add)) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -51,25 +48,29 @@ internal fun AddCategoryDialog(
                     name = it
                     onNameChanged()
                 },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Category name") },
+                modifier = Modifier.fillMaxWidth().semantics {
+                    if (errorMessage != null) error(errorMessage)
+                },
+                label = { Text(stringResource(R.string.categories_name)) },
                 singleLine = true,
                 enabled = !saving,
-                isError = error != null,
-                supportingText = if (error == null) null else ({ Text(error) }),
+                isError = errorMessage != null,
+                supportingText = if (errorMessage == null) null else ({
+                    Text(errorMessage, modifier = Modifier.announceChanges())
+                }),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         },
         confirmButton = {
             Button(
                 onClick = { onSave(name) },
-                enabled = !saving && name.isNotBlank() && !tooLong && saveState != CategorySaveState.Duplicate,
+                enabled = !saving && name.isNotBlank() && !tooLong && saveState != CategoryActionState.Duplicate,
             ) {
-                Text(if (saving) "Adding…" else "Add")
+                Text(stringResource(if (saving) R.string.categories_adding else R.string.categories_add))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.settings_backup_cancel)) }
         },
     )
 }
