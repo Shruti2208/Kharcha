@@ -2,6 +2,20 @@
 
 Kharcha is an offline-first Android expense diary for tracking spending in Indian rupees (INR).
 
+[View the Kharcha project site](https://shruti2208.github.io/Kharcha/).
+
+## Screenshots
+
+Captured on an Android emulator with fictional expenses across six months.
+
+| Home | Add Expense | Analytics |
+| :--: | :---------: | :-------: |
+| <img src="docs/screenshots/home.webp" width="230" alt="Home showing December expenses grouped by date and the monthly total"> | <img src="docs/screenshots/add-expense.webp" width="230" alt="Add Expense form with amount, title, date, category, and photo controls"> | <img src="docs/screenshots/analytics.webp" width="230" alt="Analytics showing a category spending donut and six months of spending"> |
+
+| History | Filters | Settings |
+| :-----: | :-----: | :------: |
+| <img src="docs/screenshots/history.webp" width="230" alt="History showing monthly expense totals and counts"> | <img src="docs/screenshots/filters.webp" width="230" alt="Home filters for date range, amount, and photo attachments"> | <img src="docs/screenshots/settings.webp" width="230" alt="Settings showing theme options, category management, and backup and restore"> |
+
 ## Features
 
 - **Expenses** — Add, edit, or delete expenses. The date defaults to today and can be backdated. Attach one optional photo and replace or remove it when editing the expense. Deletion asks for confirmation.
